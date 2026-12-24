@@ -3,12 +3,12 @@
 :root.dark{color-scheme:dark;--fg:#f4f5ff;--mu:#b0bad5;--card:#11162bf7;--tint:#1d2340;--ln:#303a58;--ac:#bdb1ff;--soft:#332d63;--red:#432439;--bad:#ffaec9;--l:23%;--shadow:0 8px 34px #03052348;--back:radial-gradient(ellipse at -8% 20%,#007d99,transparent 43%),radial-gradient(ellipse at 91% -15%,#8b1d92,transparent 50%),radial-gradient(ellipse at 100% 108%,#293fd1,transparent 54%),linear-gradient(140deg,#0b1236,#301866 62%,#0b1236)}
 [hidden]{display:none!important}
 html{background:#c9caff}.dark{background:#101532}
-body{margin:0 auto;max-width:1920px;color:var(--fg);font:500 16px/1.42 "Segoe UI Variable Text","Segoe UI",ui-rounded,system-ui,-apple-system,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;padding:var(--gap) clamp(14px,2.25vw,42px);display:grid;grid-template-rows:clamp(84px,14vh,155px) auto minmax(0,1fr);gap:var(--gap);height:100vh;height:100dvh}
+body{margin:0 auto;max-width:1920px;color:var(--fg);font:500 16px/1.42 "Segoe UI Variable Text","Segoe UI",ui-rounded,system-ui,-apple-system,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;padding:var(--gap) clamp(14px,2.25vw,42px);display:grid;grid-template-rows:clamp(76px,11vh,126px) auto auto;gap:var(--gap)}
 body:before{content:'';position:fixed;inset:0;background:var(--back);z-index:-1;pointer-events:none}
 h1,h2,h3,p{margin:0}h1,h2,h3{letter-spacing:-.035em;line-height:1.16;font-weight:740}h2{font-size:clamp(20px,1.6vw,26px)}h3{font-size:19px;margin:8px 0}
 button,input,select,.button{font:inherit;font-size:15px;letter-spacing:inherit;color:inherit;border:1px solid var(--ln);background:var(--card);border-radius:11px;padding:8px 12px;max-width:100%;min-width:0}
 button,.button,select,summary{cursor:pointer}
-button,.button,.brand,.actions,.title,.weekhead,.filters,.options,.filters label,.weekTitle,.subtitle,.card header,.regControls{display:flex;align-items:center;gap:8px}
+button,.button,.brand,.actions,.title,.weekhead,.filters,.options,.filters label,.weekTitle,.subtitle,.regControls{display:flex;align-items:center;gap:8px}
 button,.button{justify-content:center;font-weight:640;text-decoration:none;line-height:1.25;transition:box-shadow .14s,border-color .14s}
 button:disabled{opacity:.53;cursor:default}
 :focus-visible{outline:3px solid #25bde2;outline-offset:2px}
@@ -32,7 +32,7 @@ select{text-overflow:ellipsis;color:var(--fg);background:var(--tint);font-weight
 #load{height:40px;padding-inline:21px}
 #panes,#agenda,[data-view=agenda]>.timetable{display:none}
 #app{display:grid;grid-template-columns:clamp(300px,25vw,415px) minmax(0,1fr);gap:var(--gap);min-height:0;min-width:0}
-aside{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+aside{min-height:0}
 .finder{padding:var(--pad);border-bottom:1px solid var(--ln)}
 .title{gap:10px}.title span,.tag{background:var(--soft);color:var(--ac);border-radius:9px;padding:2px 9px;font-weight:690;font-size:13px}
 .search{position:relative;margin:12px 0 8px}.search svg{position:absolute;top:50%;transform:translateY(-50%);left:13px;color:var(--mu)}
@@ -41,17 +41,14 @@ aside{min-height:0;display:flex;flex-direction:column;overflow:hidden}
 #chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #chips button{padding:6px 2px;min-height:32px;border-radius:10px;font-size:14px}
 #list,#agenda,dialog,.timetable{scrollbar-width:thin;scrollbar-color:#8b8db666 transparent}
-#list{overflow:auto;min-height:0;padding:12px;scroll-padding:12px}
-.card{padding:13px 14px;border:1px solid var(--ln);border-radius:15px;margin-bottom:10px;background:linear-gradient(110deg,hsl(var(--h) 88% 65% / .06),transparent 75%);overflow-wrap:anywhere}
+
+.card{border:1px solid var(--ln);border-radius:15px;margin-bottom:10px;background:linear-gradient(110deg,hsl(var(--h) 88% 65% / .06),transparent 75%);overflow-wrap:anywhere}
 .card.sel{border-color:hsl(var(--h) 68% 62% / .66);background:linear-gradient(110deg,hsl(var(--h) 85% 60% / .115),transparent)}
-.card header{gap:7px}.card header b{font-size:16px;font-weight:740}.card header:before{content:"";height:16px;width:5px;border-radius:5px;background:hsl(var(--h) 78% 60%)}
-.card header button{font-size:14px;margin-left:auto;padding:6px 10px;background:var(--soft);color:var(--ac);border:0}
 .card .tag{font-size:12px;padding:2px 6px;background:hsl(var(--h) 85% 65% / .14);color:hsl(var(--h) 75% 33%)}.dark .card .tag{color:hsl(var(--h) 92% 82%)}
-.courseName{margin:6px 0;font-weight:680;font-size:16px;letter-spacing:-.018em}
 .stats,.mu,.teacher,.card summary{font-size:14px;color:var(--mu)}
 .stats{display:flex;flex-wrap:wrap;gap:2px 9px;font-variant-numeric:tabular-nums}
-.teacher{margin-top:5px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-summary{cursor:pointer}.card summary{padding:8px 0 0;font-weight:650;color:var(--ac)}
+.teacher{margin-top:5px}
+summary{cursor:pointer}
 .card label{display:block;margin-top:10px}.card select{display:block;width:100%;margin-top:5px}
 .card.no button,.why{color:var(--bad);background:var(--red);opacity:1}.why{padding:8px 10px;border-radius:10px;font-size:14px;margin-top:6px}
 #main{min-height:0;display:flex;flex-direction:column;gap:clamp(8px,1.3vh,14px);padding:var(--pad);position:relative}
@@ -70,7 +67,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#704cec;cursor
 #alerts{margin:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:30px;text-align:left;width:100%;padding:5px 10px;border:0}
 #weekView{flex:1;min-height:0;min-width:0}
 .timetable{overflow:hidden;border:1px solid var(--ln);height:100%;border-radius:14px;container-type:size}
-#g{display:grid;grid-template-columns:clamp(54px,6.6%,85px) repeat(6,minmax(0,1fr));height:100%;width:100%;grid-template-rows:clamp(28px,7.5%,46px) repeat(var(--rows),minmax(0,1fr));isolation:isolate;font-size:14px}
+#g{display:grid;grid-template-columns:clamp(54px,6.6%,85px) repeat(6,minmax(0,1fr));height:100%;width:100%;grid-template-rows:clamp(28px,7.5%,46px) var(--hours,repeat(10,minmax(0,1fr)));isolation:isolate;font-size:14px}
 #g>div{min-height:0;min-width:0;box-shadow:inset -1px -1px var(--ln);display:flex;align-items:center;justify-content:center}
 #g .weekday,#g .hour,.timeLabel{background:var(--tint);font-weight:670;font-variant-numeric:tabular-nums}
 #g .hour,.timeLabel{color:var(--mu)}
@@ -80,17 +77,57 @@ input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#704cec;cursor
 #g .b,.meeting{border:0;border-left:4px solid hsl(var(--h) 76% 57%);background:hsl(var(--h) 80% var(--l));color:hsl(var(--h) 65% 22%);text-align:left}
 .dark #g .b,.dark .meeting{color:hsl(var(--h) 100% 93%);background:hsl(var(--h) 45% 24%)}
 #g .b{margin:2px 3px 3px 2px;z-index:1;padding:0;border-radius:8px;overflow:hidden;min-height:0;min-width:0;container-type:size;display:block}
-.blockText{display:flex;flex-direction:column;justify-content:center;height:100%;line-height:1.13;padding:0 6px;font-size:13px}
-.blockText>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.blockText b{font-size:14px;font-weight:750}.blockText em{font-style:normal;font-weight:620;margin-left:4px}
-.blockText .room{font-weight:570}.blockText .detail{font-weight:520}
-#g .ghost{pointer-events:none;z-index:2;opacity:.8;border:1px dashed var(--ac)}
-@container (max-height:46px){.blockText{gap:1px}.blockText .detail{display:none}.withStaff .detail{display:block}.withStaff .room{display:none}}
-@container (min-height:52px){.blockText{gap:2px}}
-@container (min-height:68px){.blockText .detail{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}}
-@container (max-height:32px){.blockText{font-size:12px;gap:0;line-height:1.04}.blockText b{font-size:13px}}
-@container (max-height:25px){.blockText{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:2px;padding-inline:3px}.blockText b{font-size:12px;flex-shrink:0}.blockText .room{font-size:11px}}
-@container (max-width:112px){.blockText{padding-inline:3px;font-size:12px}.blockText b{font-size:12px;letter-spacing:-.035em}.blockText em{margin-left:0}}
+/* A subject is always present. In compact cells give it priority over extra details. */
+.blockText{display:flex;flex-direction:column;justify-content:center;gap:2px;height:100%;padding:0 6px;font-size:12px;line-height:1.1;letter-spacing:-.01em}
+.subject{font-size:14px;font-weight:720;line-height:1.08;letter-spacing:-.016em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.classInfo{display:flex;align-items:baseline;justify-content:space-between;gap:4px;white-space:nowrap;font-weight:520;overflow:hidden}
+.classInfo b{font-weight:620}
+.room,.instructor{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.instructor{font-weight:530}
+#g .ghost{pointer-events:none;z-index:2;opacity:.85;border:1px dashed var(--ac)}
+@container (min-height:75px){.subject{-webkit-line-clamp:3;font-size:15px}.blockText{font-size:13px}.withStaff .subject{-webkit-line-clamp:2}}
+@container (min-height:88px){.withStaff .subject{-webkit-line-clamp:3}}
+@container (max-height:64px){
+ .blockText{gap:1px;padding-inline:4px;line-height:1.04}
+ .subject{font-size:13px}
+}
+@container (max-height:55px){
+ .blockText{font-size:11.5px;gap:0}
+ .subject{font-size:12.5px;line-height:1.04}
+}
+@container (max-height:51px){
+ .blockText{font-size:11px;line-height:1}
+ .subject{font-size:12px;line-height:1}
+}
+@container (max-height:45px){.instructor{display:none}}
+@container (max-height:34px){.subject{-webkit-line-clamp:1}}
+@container (max-height:27px){
+ .blockText{font-size:11px;line-height:1}
+ .subject{font-size:12px;line-height:1}
+}
+@container (max-height:22px){.classInfo{display:none}}
+@container (max-width:117px){
+ .blockText{padding-inline:3px}
+ .classInfo{font-size:11px;letter-spacing:-.025em}
+ .subject{font-size:12px}
+}
+@container (max-width:94px){.room{display:none}}
+@container (max-width:95px){
+ .blockText{padding-inline:2px}
+ .subject{font-size:11px;letter-spacing:-.025em;line-height:1}
+}
+@container (max-width:95px) and (min-height:32px){.subject{-webkit-line-clamp:2}.classInfo{font-size:10px;line-height:1}}
+@container (max-width:95px) and (min-height:57px){.subject{-webkit-line-clamp:3}}
+/* Reveal the whole name on keyboard focus and hover, including on dense weeks. */
+@media(hover:hover) and (min-width:861px){
+ #g .b:not(.ghost):is(:hover,:focus-visible){position:relative;z-index:6;overflow:visible}
+ #g .b:not(.ghost):is(:hover,:focus-visible) .blockText{position:absolute;inset:0 auto auto 0;min-height:100%;height:auto;width:max(100%,194px);background:inherit;box-shadow:0 5px 18px #10123940;padding:9px;border-radius:7px;gap:4px}
+ #g .b.rightEdge:is(:hover,:focus-visible) .blockText{left:auto;right:0}
+ #g .b.lowRow:is(:hover,:focus-visible) .blockText{top:auto;bottom:0}
+ #g .b:is(:hover,:focus-visible) .subject{display:block;font-size:14px;line-height:1.15}
+ #g .b:is(:hover,:focus-visible) .instructor,#g .b:is(:hover,:focus-visible) .room{display:block;font-size:12px;line-height:1.15}
+ #g .b:is(:hover,:focus-visible) .classInfo{display:flex;font-size:12px}
+}
 @container (max-width:690px){#g .weekday span{display:none}#g .weekday abbr{display:inline}#g .hour{font-size:12px}}
 @container (max-height:380px){#g .b{border-radius:6px;margin:1px 2px 2px 1px}#g .hour{font-size:13px}}
 #weekView[data-view=agenda] #agenda{display:block;overflow:auto;height:100%;padding-right:4px}#weekView[data-view=agenda] .timetable{display:none}
@@ -138,7 +175,7 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
  .setup{gap:10px}.setup label{gap:7px;font-size:13px}.setup select{padding-inline:6px;font-size:14px}
  .weekhead button{padding-inline:9px}#undo span,#layouts svg{display:none}
  .weekTitle{gap:7px}.filters{gap:10px;font-size:13px}.filters select,#layouts button{padding-inline:6px}
- .card{padding:11px}.card .stats{gap:5px;font-size:13px}
+ .card .stats{gap:5px;font-size:13px}
  #main,.finder{padding:12px}
 }
 @media(min-width:861px) and (max-width:990px){
@@ -149,11 +186,11 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
  .actions{gap:5px}.weekTitle h2{font-size:19px}
  #layouts button{font-size:13px}
  #selected{font-size:13px}
- .card header{gap:4px}.card header b{font-size:14px}
+ 
 }
 @media(min-width:861px) and (max-height:740px){
  :root{--gap:9px;--pad:12px}
- body{grid-template-rows:clamp(64px,12.8vh,95px) auto minmax(0,1fr)}
+ body{grid-template-rows:clamp(60px,10.5vh,78px) auto auto}
  .brand img{width:41px;height:41px;border-radius:12px}
  h1{font-size:clamp(23px,2vw,30px)}
  .subtitle{margin-top:3px;font-size:13px}
@@ -165,12 +202,12 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
  #ex{min-height:34px;margin-bottom:8px}
  #q{height:38px}#chips button{min-height:29px;padding:4px}
  #list{padding:9px}
- .card{padding:11px;margin-bottom:8px}
+ 
  .filters select{height:31px}
 }
 @media(min-width:861px) and (max-height:590px){
  :root{--gap:6px;--pad:8px}
- body{grid-template-rows:55px auto minmax(0,1fr)}
+ body{grid-template-rows:55px auto auto}
  .brand{gap:10px}.brand img{width:34px;height:34px}.subtitle{font-size:12px;margin-top:1px}
  h1{font-size:20px}.setup{padding-block:5px}
  .setup select,#load{height:32px}
@@ -196,9 +233,9 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
  #panes button{min-height:43px;font-size:16px}
  #weekCount{background:var(--soft);border-radius:20px;color:var(--ac);padding:1px 8px;font-size:14px}
  #app{display:block}#app[data-pane=courses] #main,#app[data-pane=week] aside{display:none}
- #list{overflow:visible}.card{padding:14px}.card label{margin:12px 0}.card summary{padding-block:10px 2px}
+ #list{overflow:visible}.card label{margin:12px 0}
  #q,select,input{font-size:16px}
- #q,#ex,.card header button,nav button,#dl,#undo,#clr,#layouts button,#chips button,#dlg button{min-height:43px}
+ #q,#ex,nav button,#dl,#undo,#clr,#layouts button,#chips button,#dlg button{min-height:43px}
  .filters select{font-size:16px}.filters label{min-height:44px}
  #main{padding:14px;gap:10px}
  .weekhead,.options{flex-wrap:wrap}
@@ -252,5 +289,67 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
  #selected{font-size:13px;padding:5px 6px}
 }
 @media(max-height:540px){.examTop{position:static}}
+/* Keep the search and filters beside the week as the page scrolls. */
+#app aside{display:block;overflow:visible;min-width:0}
+#list{padding:10px;overflow:visible}
+#list .card{position:relative;padding:0;margin-bottom:7px;border-radius:13px}
+.card summary{display:block;list-style:none;padding:9px 11px;color:var(--fg);line-height:1.25}
+.card summary::-webkit-details-marker{display:none}
+.card .courseCode,.courseName{display:flex;align-items:center;gap:7px}
+.courseCode{padding-right:73px;min-height:24px;white-space:nowrap;line-height:1.15}
+.courseCode:before{content:'';height:15px;width:4px;flex:none;border-radius:4px;background:hsl(var(--h) 78% 60%)}
+.courseCode b{font-size:15px;font-weight:740}
+.courseCode .u{font-size:13px;font-weight:550;color:var(--mu)}
+.card .courseName{justify-content:space-between;margin:4px 0 0;font-weight:630;font-size:15px;letter-spacing:-.012em}
+.card .courseName svg{width:16px;height:16px;color:var(--ac);transition:transform .12s}
+.card details[open] .courseName svg{transform:rotate(180deg)}
+.card>button{position:absolute;right:9px;top:7px;min-width:64px;padding:6px 9px;border:0;font-size:13px;color:var(--ac);background:var(--soft);border-radius:9px}
+.card.no>button{pointer-events:none}
+.card details[open]{padding-bottom:10px}
+.card details>:not(summary){margin-inline:11px}
+.card .teacher{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.card details .stats{border-top:1px solid var(--ln);padding-top:7px}
+@media(min-width:861px){
+ html{scrollbar-gutter:stable}
+ body{height:auto;min-height:100dvh}
+ #app{min-height:calc(100dvh - 2 * var(--gap));align-items:stretch}
+ #main{position:sticky;top:var(--gap);align-self:start;height:calc(100dvh - 2 * var(--gap) - var(--inset,0px))}
+ .finder{display:grid;position:sticky;top:0;z-index:4;gap:7px 10px;grid-template-columns:1fr auto;background:#fff;border-radius:19px 19px 0 0;padding:11px;box-shadow:0 4px 9px #16105208}
+ .dark .finder{background:#12172e}
+ .finder .search{grid-area:1/1/2/3;margin:0}
+ .finder #q{height:38px}
+ .finder #ex{grid-area:2/1;padding:5px;min-height:31px;margin:0;font-size:14px}
+ .finder .title{grid-area:2/2;flex-direction:row-reverse;gap:5px;padding-inline:4px;color:var(--mu)}
+ .finder h2,.finder #count{font-size:14px;font-weight:640;letter-spacing:0}
+ .finder #count{background:transparent;padding:0;font-variant-numeric:tabular-nums}
+ #chips{grid-column:1/-1;gap:5px}
+ #chips button{min-height:29px;padding:4px 1px}
+ .card{scroll-margin-top:185px}
+}
+@media(min-width:861px) and (max-height:700px){
+ .finder{padding:8px 10px;gap:5px 8px}
+ .finder #q{height:34px}
+ .finder #ex,#chips button{min-height:26px;padding:3px}
+ #list{padding:7px 8px}
+ #list .card{margin-bottom:6px}
+ .card summary{padding:6px 9px}
+ .card .courseName{margin-top:3px}
+ .card>button{top:5px}
+}
+@media(min-width:861px) and (max-width:1199px){
+ .courseCode .u{display:none}
+ .courseCode{gap:5px}.courseCode b,.card .courseName{font-size:14px}
+}
+@media(max-width:860px){
+ #list .card{margin-bottom:9px}
+ .card details summary{padding:10px 12px}
+ .courseCode{min-height:34px;padding-right:85px}
+ .card>button{min-height:40px;font-size:14px;top:7px;padding-inline:11px}
+ .card .courseName{font-size:16px}
+ .card details .stats{margin-top:3px}
+}
+@media(max-width:390px){.courseCode .u{display:none}.courseCode{gap:5px}}
+@media print{#main{position:static;height:auto}}
+
 @media print{body{display:block;padding:0}nav,.setup,.filters,.actions,#panes,#layouts,aside,#notice{display:none!important}#app,#app #main,#app #weekView .timetable{display:block}#weekView #agenda{display:none!important}#g{height:82vh;min-width:0;grid-template-columns:58px repeat(6,1fr)}}
 

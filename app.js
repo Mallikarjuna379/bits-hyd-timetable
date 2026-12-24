@@ -33,7 +33,6 @@ function isMechanicalDual(){
 function excludedCore(c){return c==='ME F320'&&isMechanicalDual()}
 function list(){
  const all=Object.keys(C),core=cores()
- $('count').textContent=all.length
  if(!fitCache){
   const whyMap=Object.create(null)
   fitCache={whyMap,fits:all.filter(c=>!S.sel.includes(c)&&!(whyMap[c]=why(c)))}
@@ -51,16 +50,26 @@ function list(){
   if(cat(c)==='CDC')return 3
   return whyMap[c]?5:4
  }
+ $('count').textContent=matches.length
  matches.sort((a,b)=>rank(a)-rank(b))
  $('list').innerHTML=matches.slice(0,50).map(c=>{
   const selected=S.sel.includes(c),r=selected?'':whyMap[c],kind=cat(c),color=selected?hue(c):({CDC:251,DEL:185,HUEL:324,Open:211,Optional:211}[kind]||240)
   const ins=Object.values(C[c].s)[0]?.i||'',units=S.units[c]??C[c].u
-  return `<article style="--h:${color}" class="card ${selected?'sel':r?'no':''}" data-c="${c}"><header><b>${c}</b><span class="tag">${kind}</span><button data-${selected?'del':'add'}="${c}" ${r?'disabled':''}>${selected?'Remove':r?'Blocked':'+ Add'}</button></header>
-  <div class="courseName">${displayTitle(c)}</div>
-  <div class="stats"><span>${units==null?'Units TBA':units+' units'}</span> <span>Mid ${C[c].mid?.[0]||'—'}</span> <span>End ${C[c].end||'—'}</span></div>
-  ${ins&&!selected?'<div class="teacher" title="'+escapeAttr(ins)+'">'+ins+'</div>':''}
-  ${r?'<div class="why">'+r+'</div>':''}
-  ${selected?'<details><summary>Choose sections</summary>'+chooser(c)+'</details>':''}</article>`
+  const unitsText=units==null?'Units TBA':units+' units'
+  const hint=selected?'Choose sections and view exam dates':r?'View the clash and exam dates':'View instructor and exam dates'
+  return `<article style="--h:${color}" class="card ${selected?'sel':r?'no':''}" data-c="${c}">
+   <details>
+    <summary title="${hint}">
+     <span class="courseCode"><b>${c}</b><span class="tag">${kind}</span><span class="u">${unitsText}</span></span>
+     <span class="courseName">${escapeAttr(displayTitle(c))}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+    </summary>
+    <div class="stats"><span>${unitsText}</span> <span>Mid ${C[c].mid?.[0]||'—'}</span> <span>End ${C[c].end||'—'}</span></div>
+    ${ins&&!selected?'<div class="teacher">'+escapeAttr(ins)+'</div>':''}
+    ${r?'<div class="why">'+escapeAttr(r)+'</div>':''}
+    ${selected?chooser(c):''}
+   </details>
+   <button data-${selected?'del':'add'}="${c}" ${r?'disabled title="'+escapeAttr(r)+'"':''}>${selected?'Remove':r?'Blocked':'+ Add'}</button>
+  </article>`
  }).join('')+(matches.length>50?`<p class="mu">${matches.length-50} more courses. Refine your search.</p>`:matches.length?'':'<p class="mu">No courses match. Try another code or filter.</p>')
 }
 
@@ -411,6 +420,10 @@ function grid(ghost){
  const meetings=meetingList(),rows=weekHours(meetings),g=$('g')
  g.classList.toggle('withStaff',!!S.prof)
  g.style.setProperty('--rows',rows.length)
+ // Reserve extra space for occupied hours without changing the grid on hover.
+ const tracks=rows.map(h=>meetings.length&&!meetings.some(x=>x.a<=h&&x.b>=h)
+  ?'minmax(min(19px,7%),.41fr)':'minmax(0,1fr)')
+ g.style.setProperty('--hours',tracks.join(' '))
  let html='<div class="timeLabel">Time</div>'+full.map((d,i)=>`<div class="weekday" style="grid-row:1;grid-column:${i+2}"><span>${d}</span><abbr>${d.slice(0,3)}</abbr></div>`).join('')
  rows.forEach((h,r)=>{
   html+=`<div class="hour" data-hour="${h}" style="grid-row:${r+2};grid-column:1">${hour(h)}</div>`
@@ -421,7 +434,13 @@ function grid(ghost){
   if(start<0||end<0)return ''
   const name=displayTitle(x.c),staff=x.prof||'Instructor not listed',pin=S.lock[x.k]?' · Pinned':'';
   const info=[x.c,x.n,name,full[x.d],hour(x.a),periods(x),'Room '+x.room,staff].join(' · ')+pin
-  return `<button class="b${preview?' ghost':''}" ${preview?'disabled aria-hidden="true"':''} data-s="${x.k}" style="--h:${preview?191:hue(x.c)};grid-column:${x.d+2};grid-row:${start+2}/span ${end-start+1}" aria-label="${escapeAttr(info)}" title="${escapeAttr(info)}"><span class="blockText"><b>${x.c} <em>${x.n}</em></b><span class="detail">${S.prof?staff:name}</span><span class="room">${x.room}${pin}</span></span></button>`
+  return `<button class="b${x.d>=4?" rightEdge":""}${start>=rows.length/2?" lowRow":""}${preview?' ghost':''}" ${preview?'disabled aria-hidden="true"':''} data-s="${x.k}" style="--h:${preview?191:hue(x.c)};grid-column:${x.d+2};grid-row:${start+2}/span ${end-start+1}" aria-label="${escapeAttr(info)}" title="${escapeAttr(info)}">
+   <span class="blockText">
+    <strong class="subject">${escapeAttr(name)}</strong>
+    <span class="classInfo"><b>${x.c} ${x.n}</b><span class="room">${escapeAttr(x.room+pin)}</span></span>
+    ${S.prof?'<span class="instructor">'+escapeAttr(staff)+'</span>':''}
+   </span>
+  </button>`
  }
  for(const x of meetings)html+=tile(x)
  if(ghost){
@@ -470,18 +489,18 @@ if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
 if(d.pane){choosePane(d.pane);if(t.classList.contains('jump'))$('q').focus();return}
 if(d.layout){layout=d.layout;agenda();return}
-if(d.f){f=d.f;$('list').scrollTop=0;return list()}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
+if(d.f){f=d.f;list();firstCourse();return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
 if(!['load','undo','clr'].includes(t.id)&&!d.add&&!d.del&&!d.pin)return;
 if(t.id=='undo'){const h=hist.pop();if(h)S=JSON.parse(h);msg=[]}
 else{snap();msg=[];
 if(d.add){const reason=add(d.add);if(reason)msg.push(reason);else if(phone.matches)note(d.add+' added to My week')}else if(d.del)remove(d.del);
 else if(d.pin){const[c,ty,n]=d.pin.split('|'),k=c+'|'+ty,l={...S.lock};if(n)l[k]=n;else delete l[k];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}$('dlg').close()}
 else if(t.id=='clr'){S.sel=[];S.pick={};S.lock={};S.units={}}
-else if(t.id=='load'){q='';f='All';$('q').value='';$('list').scrollTop=0;S.sel=[];S.pick={};S.lock={};for(const c of cores()){const r=add(c);if(r)msg.push(`${c} not added: ${r}`)}}}
+else if(t.id=='load'){q='';f='All';$('q').value='';S.sel=[];S.pick={};S.lock={};for(const c of cores()){const r=add(c);if(r)msg.push(`${c} not added: ${r}`)}}}
 draw();if(t.id==='load'&&phone.matches&&S.sel.length)choosePane('week')});
 document.addEventListener('change',e=>{if(e.target.id=='pdf')return;const t=e.target,key={bs:'b',ms:'m',ys:'y'}[t.id];if(t.id=='q')return;snap();msg=[];
 if(t.id=='prof')S.prof=t.checked;else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)note('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
-document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value.toLowerCase().trim();$('list').scrollTop=0;list()}});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value.toLowerCase().trim();list();firstCourse()}});
 document.addEventListener('mouseover',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid(S.sel.includes(c.dataset.c)?null:c.dataset.c)});
 document.addEventListener('mouseout',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid()});
 
@@ -556,6 +575,36 @@ if(ADMIN){
  $('copyPDF').onclick=()=>{if(selectedPDF)saveFile('timetable.pdf',selectedPDF)}
  $('editor').showModal()
 }
+// The page moves the banner and degree controls off screen. The timetable uses
+// the space they leave, up to one viewport, then stays alongside the courses.
+const planner=$('app')
+let lastInset=-1,frame=0
+function resizeWeek(){
+ frame=0
+ if(phone.matches){planner.style.removeProperty('--inset');lastInset=-1;return}
+ const gap=parseFloat(getComputedStyle(document.body).paddingTop)
+ const inset=Math.max(0,Math.ceil(planner.getBoundingClientRect().top-gap))
+ if(inset!==lastInset){
+  planner.style.setProperty('--inset',inset+'px')
+  lastInset=inset
+ }
+}
+function queueWeekSize(){if(!frame)frame=requestAnimationFrame(resizeWeek)}
+function firstCourse(){
+ if(phone.matches)return
+ const gap=parseFloat(getComputedStyle(document.body).paddingTop)
+ window.scrollTo(0,window.scrollY+planner.getBoundingClientRect().top-gap)
+ resizeWeek()
+}
+window.addEventListener('scroll',queueWeekSize,{passive:true})
+window.addEventListener('resize',queueWeekSize)
+window.addEventListener('pageshow',queueWeekSize)
+if(typeof ResizeObserver!=='undefined'){
+ const headerSizes=new ResizeObserver(queueWeekSize)
+ for(const node of document.querySelectorAll('nav,.setup'))headerSizes.observe(node)
+}
+resizeWeek()
+
 reconcile(C,src);refresh();setInterval(refresh,60000);
 document.addEventListener('visibilitychange',()=>{if(Date.now()-lastCheck>20000)refresh()})
 
