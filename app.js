@@ -3,7 +3,7 @@ let C=D.C,src='Draft · 405 courses';const ADMIN=!!$('admin');
 let S={b:'B.E. Mechanical',m:'M.Sc. Mathematics',y:'4',sel:[],pick:{},lock:{},units:{},free:'',early:false},f='All',q='',msg=[],hist=[];
 try{const o=JSON.parse(localStorage[ADMIN?'slotAdmin':'slotPublic']||'null');if(o)Object.assign(S,o)}catch(e){}
 
-const save=()=>{try{localStorage[ADMIN?'slotAdmin':'slotPublic']=JSON.stringify(S)}catch(e){}},snap=()=>hist.push(JSON.stringify(S));
+const save=()=>{if(shared||openingShare)return;try{localStorage[ADMIN?'slotAdmin':'slotPublic']=JSON.stringify(S)}catch(e){}},snap=()=>hist.push(JSON.stringify(S));
 const U=c=>S.units[c]??C[c].u??0,total=a=>a.reduce((s,c)=>s+ +U(c),0),types=c=>{const g={};for(const n in C[c].s)(g[n.replace(/\d+/,'')]??=[]).push(n);return g};
 const meetingCache=new WeakMap();
 function cells(c,n){const section=C[c].s[n];if(!meetingCache.has(section))meetingCache.set(section,[...new Set(section.m.flatMap(([d,h])=>d.flatMap(x=>h.map(y=>x+y))))]);return meetingCache.get(section)}
@@ -88,7 +88,7 @@ function setTheme(dark){
  document.querySelector('meta[name="theme-color"]').content=dark?'#0f1222':'#f4f6fd';
 }
 setTheme(document.documentElement.classList.contains('dark'));
-$('mode').onclick=()=>{const dark=!document.documentElement.classList.contains('dark');setTheme(dark);try{localStorage.slotTheme=dark?'dark':'light'}catch{}};
+$('mode').onclick=()=>{const dark=!document.documentElement.classList.contains('dark');setTheme(dark);if(shared||openingShare)return;try{localStorage.slotTheme=dark?'dark':'light'}catch{}};
 const phone=matchMedia('(max-width: 860px)');
 let pane='courses',layout='',fitCache=null;
 function choosePane(next,scroll=true){
@@ -465,9 +465,9 @@ function main(){
  const alerts=[...msg,...bad]
  const optDay=opt(['',...days],S.free).replace(/>(M|T|W|Th|F|S)</g,(_,d)=>'>'+full[days.indexOf(d)]+'<')
  $('main').innerHTML=`<div class="weekhead">
- <div class="weekTitle"><h2>My week</h2><button id="selected" title="Review courses, edit units and see exam dates" ${S.sel.length?'':'disabled'}>${S.sel.length} ${S.sel.length===1?'course':'courses'} · ${total(S.sel)} / 25 units ${S.sel.length?'›':''}</button></div>
+ <div class="weekTitle"><h2>${shared?'Shared week':'My week'}</h2><button id="selected" title="Review courses, edit units and see exam dates" ${S.sel.length?'':'disabled'}>${S.sel.length} ${S.sel.length===1?'course':'courses'} · ${total(S.sel)} / 25 units ${S.sel.length?'›':''}</button></div>
  <div class="actions"><button id="undo" title="Undo" aria-label="Undo" ${hist.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4M9 4l-5 5 5 5"/></svg><span>Undo</span></button><button id="clr" ${S.sel.length?'':'disabled'}>Clear</button>
- <button id="dl" class="on" ${S.sel.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download <span>3 PNGs</span></button></div></div>
+ <button id="shareNow" title="Share timetable" aria-label="Share this timetable" aria-haspopup="dialog">${shareIcon}</button><button id="dl" class="on" ${S.sel.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download <span>3 PNGs</span></button></div></div>
  <div class="options">
  <div class="filters"><label>Free day <select id="free">${optDay}</select></label><label><input type="checkbox" id="early" ${S.early?'checked':''}>No 8 AM</label><label><input type="checkbox" id="prof" ${S.prof?'checked':''}>Professors</label></div>
  <div id="layouts" class="switches"><button data-layout="grid"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Grid</button><button data-layout="agenda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg>Day by day</button></div></div>
@@ -483,7 +483,7 @@ const opt=(a,v)=>a.map(x=>`<option value="${x}" ${x==v?'selected':''}>${x||'None
 function draw(){fitCache=null;save();const n=Object.keys(P);const na=(a,v)=>opt(a,v).replace('>None<','>None<');$('ms').innerHTML=na(['',...n],S.m);$('bs').innerHTML=na(['',...n.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b);$('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<');list();main();$('ttl').textContent=src}
 function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>Choose a section to pin it to your week.</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-pin="${k}|">Unpin (automatic)</button><button data-x=1>Close</button>`;$('dlg').showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-if(t.id==='selected')return showRegistered();if(t.id=='dl')return download();
+if(t.id==='shareNow')return openShare();if(t.id==='selected')return showRegistered();if(t.id=='dl')return download();
 if(t.id==='ex')return showExams(!S.sel.length);
 if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
@@ -498,7 +498,7 @@ else if(d.pin){const[c,ty,n]=d.pin.split('|'),k=c+'|'+ty,l={...S.lock};if(n)l[k]
 else if(t.id=='clr'){S.sel=[];S.pick={};S.lock={};S.units={}}
 else if(t.id=='load'){q='';f='All';$('q').value='';S.sel=[];S.pick={};S.lock={};for(const c of cores()){const r=add(c);if(r)msg.push(`${c} not added: ${r}`)}}}
 draw();if(t.id==='load'&&phone.matches&&S.sel.length)choosePane('week')});
-document.addEventListener('change',e=>{if(e.target.id=='pdf')return;const t=e.target,key={bs:'b',ms:'m',ys:'y'}[t.id];if(t.id=='q')return;snap();msg=[];
+document.addEventListener('change',e=>{if(e.target.id=='pdf'||e.target.closest('#sendPlan'))return;const t=e.target,key={bs:'b',ms:'m',ys:'y'}[t.id];if(t.id=='q')return;snap();msg=[];
 if(t.id=='prof')S.prof=t.checked;else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)note('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
 document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value.toLowerCase().trim();list();firstCourse()}});
 document.addEventListener('mouseover',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid(S.sel.includes(c.dataset.c)?null:c.dataset.c)});
@@ -506,6 +506,7 @@ document.addEventListener('mouseout',e=>{if(phone.matches||!matchMedia('(hover:h
 
 // Each browser keeps its own plan. Only the course catalogue is shared.
 function reconcile(next,label,updated=false){
+ if(openingShare){C=next;src=label;return}
  const previous=C, chosen=S.sel.slice(), original={...S.pick};
  C=next;src=label;hist=[];msg=[];
  const changed=chosen.filter(c=>JSON.stringify(previous[c])!==JSON.stringify(C[c]));
@@ -521,7 +522,185 @@ function reconcile(next,label,updated=false){
 }
 let guideTimer;
 function note(s,sticky=false){clearTimeout(guideTimer);$('notice').textContent=s;$('notice').hidden=!s;if(!sticky)guideTimer=setTimeout(()=>$('notice').hidden=true,5000)}
-$('share').onclick=async()=>{const url=new URL('./',location.href).href;try{await navigator.clipboard.writeText(url);note('Public planner link copied. Your course choices stay private.')}catch{prompt('Public planner link',url)}}
+// A link contains only visible plan choices. Resolve all course and section
+// identifiers against the corresponding catalogue, never against link-supplied HTML.
+const planPrefix='#plan='
+let shared=false,openingShare=!ADMIN&&location.hash.startsWith(planPrefix)
+function encodePlan(data){
+ const bytes=new TextEncoder().encode(JSON.stringify(data))
+ let raw=''
+ for(const b of bytes)raw+=String.fromCharCode(b)
+ return btoa(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+}
+function planURL(){
+ const root=new URL('./',location.href)
+ if(!S.sel.length)return root.href
+ const rows=S.sel.map(code=>{
+  const picks=Object.keys(types(code)).map(type=>{
+   const key=code+'|'+type
+   const section=S.pick[key]
+   return S.lock[key]?section:section.toLowerCase()
+  })
+  return [code,picks,S.units[code]??null]
+ })
+ const flags=(S.prof?1:0)|(S.early?2:0)|($('weekView').dataset.view==='agenda'?4:0)|(document.documentElement.classList.contains('dark')?8:0)
+ const payload=[1,version,S.m,S.b,S.y,S.free,flags,rows]
+ root.hash=planPrefix+encodePlan(payload)
+ return root.href
+}
+function requirePlan(ok){
+ if(!ok)throw Error('This timetable link is incomplete or invalid. Ask the sender for a fresh link.')
+}
+function decodePlan(hash){
+ const token=hash.slice(planPrefix.length)
+ requirePlan(hash.startsWith(planPrefix)&&token.length>0&&token.length<=24000&&/^[A-Za-z0-9_-]+$/.test(token))
+ let data
+ try{
+  const raw=atob(token.replaceAll('-','+').replaceAll('_','/'))
+  data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw,c=>c.charCodeAt(0))))
+ }catch{requirePlan(false)}
+ requirePlan(Array.isArray(data)&&data.length===8&&data[0]===1)
+ const [,catalogue,m,b,y,free,flags,rows]=data
+ const degree=x=>x===''||(typeof x==='string'&&Object.hasOwn(P,x))
+ requirePlan(typeof catalogue==='string'&&catalogue.length<=512&&degree(m)&&degree(b)&&(!b||/^B\.(E|Pharm)/.test(b)))
+ requirePlan(['2','3','4'].includes(y)&&['',...days].includes(free)&&Number.isInteger(flags)&&flags>=0&&flags<=15)
+ requirePlan(Array.isArray(rows)&&rows.length>0&&rows.length<=405)
+ return {catalogue,m,b,y,free,flags,rows}
+}
+function restorePlan({m,b,y,free,flags,rows},catalogue){
+ const state={m,b,y,free,prof:!!(flags&1),early:!!(flags&2),sel:[],pick:{},lock:{},units:{}}
+ const occupied=new Set()
+ let units=0
+ for(const row of rows){
+  requirePlan(Array.isArray(row)&&row.length===3)
+  const [code,picks,override]=row
+  requirePlan(typeof code==='string'&&Object.hasOwn(catalogue,code)&&!state.sel.includes(code))
+  const course=catalogue[code]
+  const groups=new Set(Object.keys(course.s).map(n=>n.replace(/\d+/,'')))
+  requirePlan(Array.isArray(picks)&&picks.length===groups.size)
+  requirePlan(override===null||(Number.isInteger(override)&&override>=0&&override<=25))
+  if(override!==null)state.units[code]=override
+  units+=override??course.u??0
+  requirePlan(units<=25)
+  for(const entry of picks){
+   requirePlan(typeof entry==='string'&&/^[LlTtPp]\d+$/.test(entry))
+   const n=entry.toUpperCase(),type=n[0],key=code+'|'+type
+   requirePlan(groups.delete(type)&&Object.hasOwn(course.s,n))
+   state.pick[key]=n
+   if(entry===n)state.lock[key]=n
+   const used=new Set()
+   for(const [ds,hs] of course.s[n].m)for(const d of ds)for(const h of hs){
+    requirePlan(d!==free&&!(state.early&&h===1)&&!occupied.has(d+h))
+    used.add(d+h)
+   }
+   for(const slot of used)occupied.add(slot)
+  }
+  state.sel.push(code)
+ }
+ return state
+}
+function showSharedBar(){
+ const bar=document.createElement('div')
+ bar.id='sharedBar'
+ bar.innerHTML='<div><strong>Shared timetable</strong><span>Edits stay in this tab until you save.</span></div><a href="./">My timetable</a><button id="useShared" class="on">Save as mine</button>'
+ $('panes').before(bar)
+ $('useShared').onclick=()=>{
+  if(!confirm('Replace the timetable saved in this browser with this copy?'))return
+  try{localStorage.setItem('slotPublic',JSON.stringify(S))}
+  catch{note('This browser could not save the timetable. Copy its link instead.');return}
+  history.replaceState(null,'',new URL('./',location.href))
+  shared=false;bar.remove();hist=[];draw();resizeWeek()
+  note('Timetable saved on this device.')
+ }
+}
+async function startPlanner(){
+ if(!openingShare){reconcile(C,src);refresh();return}
+ try{
+  const data=decodePlan(location.hash)
+  if(data.catalogue&&data.catalogue!==version){
+   $('ttl').textContent='Loading the shared timetable…'
+   await refresh(true)
+   if(data.catalogue!==version)throw Error('This link uses another timetable revision. Ask the sender for a new link.')
+  }
+  const catalogue=data.catalogue?C:D.C
+  const next=restorePlan(data,catalogue)
+  if(!data.catalogue){C=D.C;src='Draft · 405 courses';version=''}
+  S=next;shared=true;openingShare=false;hist=[];msg=[]
+  f='Selected';layout=(data.flags&4)?'agenda':'grid'
+  setTheme(!!(data.flags&8))
+  showSharedBar()
+  choosePane('week',false);draw()
+  $('sharedBar').scrollIntoView({block:'start'});resizeWeek()
+ }catch(err){
+  openingShare=false
+  reconcile(C,src);refresh()
+  note(err.message||'Could not open the shared timetable.')
+ }
+}
+// An address change within a tab can replace only the fragment.
+window.addEventListener('hashchange',event=>{
+ if(!ADMIN&&[event.oldURL,event.newURL].some(url=>new URL(url).hash.startsWith(planPrefix)))location.reload()
+})
+
+const sendDialog=$('sendPlan'),linkBox=$('planLink')
+const shareIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>'
+function openShare(){
+ if(ADMIN&&draft){note('Publish the timetable PDF before sharing a plan from this preview.');return}
+ const link=planURL(),count=S.sel.length
+ const title=count?'My BITS Hyderabad timetable':'BITS Hyderabad Timetable Maker'
+ const text=count?'Here’s my BITS Hyderabad timetable with my classes and exams.':'Build your BITS Hyderabad timetable here.'
+ const body=encodeURIComponent(text+'\n\n'+link)
+ const subject=encodeURIComponent(title)
+ $('shareTitle').textContent=count?'Share timetable':'Share the planner'
+ $('shareSummary').textContent=count?count+(count===1?' course':' courses')+' · '+total(S.sel)+' units · Semester II':'No courses selected. Add courses to share your own timetable.'
+ $('shareHint').textContent=count?'Anyone with the link can open a separate copy of your courses, sections and exams. Later edits won’t change this link.':'This link opens the planner without a shared schedule.'
+ $('shareResult').textContent=''
+ $('copyPlan').querySelector('span').textContent='Copy link'
+ $('copyPlan').disabled=false
+ linkBox.value=link
+ $('waPlan').href='https://wa.me/?text='+body
+ $('gmailPlan').href='https://mail.google.com/mail/?view=cm&fs=1&su='+subject+'&body='+body
+ $('emailPlan').href='mailto:?subject='+subject+'&body='+body
+ const data={title,text,url:link}
+ let native=typeof navigator.share==='function'
+ try{if(native&&navigator.canShare)native=navigator.canShare(data)}catch{native=false}
+ $('nativePlan').hidden=!native
+ $('nativePlan').onclick=async()=>{
+  try{await navigator.share(data)}
+  catch(err){if(err.name!=='AbortError')$('shareResult').textContent='Use Copy link or choose an app here.'}
+ }
+ sendDialog.showModal()
+ $('copyPlan').focus({preventScroll:true})
+}
+function selectPlanLink(){
+ linkBox.focus({preventScroll:true})
+ linkBox.select()
+ linkBox.setSelectionRange(0,linkBox.value.length)
+}
+async function copyPlanLink(){
+ const url=linkBox.value
+ let copied=false
+ try{await navigator.clipboard.writeText(url);copied=true}catch{
+  if(!sendDialog.open||url!==linkBox.value)return
+  selectPlanLink()
+  try{copied=document.execCommand('copy')}catch{}
+ }
+ if(!sendDialog.open||url!==linkBox.value)return
+ $('copyPlan').querySelector('span').textContent=copied?'Copied':'Copy link'
+ $('shareResult').textContent=copied?'Link copied. Paste it into any chat or email.':'Link selected. Use your device’s Copy command.'
+}
+$('share').onclick=openShare
+$('share').innerHTML=shareIcon+'<span>Share</span>'
+$('share').setAttribute('aria-haspopup','dialog')
+$('dismissShare').onclick=()=>sendDialog.close()
+$('copyPlan').onclick=copyPlanLink
+linkBox.onclick=selectPlanLink
+sendDialog.addEventListener('click',e=>{
+ if(e.target!==sendDialog)return
+ const r=sendDialog.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sendDialog.close()
+})
+
 async function readPDF(bytes,progress){
  const lib=await import('./pdf.min.js');
  lib.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.js',location.href).href;
@@ -533,8 +712,8 @@ let checking=false,version='',draft=false,selectedPDF,lastCheck=0;
 const cacheKey='bits-hyderabad:2026-27:catalog:v1';
 function label(c){return 'Published timetable · '+Object.keys(c).length+' courses'}
 try{const cache=JSON.parse(localStorage.getItem(cacheKey));if(cache?.version&&cache.C){C=cache.C;src=label(C);version=cache.version}}catch{}
-async function refresh(){
- if(checking||draft||document.hidden||!location.protocol.startsWith('http'))return;
+async function refresh(forShare=false){
+ if(shared||(openingShare&&!forShare)||checking||draft||(!forShare&&document.hidden)||!location.protocol.startsWith('http'))return;
  checking=true;lastCheck=Date.now();
  try{
  const url='./timetable.pdf?check='+Math.floor(Date.now()/60000);
@@ -605,6 +784,6 @@ if(typeof ResizeObserver!=='undefined'){
 }
 resizeWeek()
 
-reconcile(C,src);refresh();setInterval(refresh,60000);
+startPlanner();setInterval(refresh,60000);
 document.addEventListener('visibilitychange',()=>{if(Date.now()-lastCheck>20000)refresh()})
 
