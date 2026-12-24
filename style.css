@@ -144,7 +144,7 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
  .meeting{grid-template-columns:65px minmax(0,1fr);padding:12px 9px}
 }
 @media(max-width:400px){
- nav:has(#admin) .brand{font-size:0;gap:0}
+ nav:has(#admin) .brand{font-size:16px}
  #undo svg,.setup button svg{display:none}
  .weekhead .actions button{font-size:14px;padding:7px 4px}
  .examItem{grid-template-columns:76px 1fr}
@@ -155,3 +155,20 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
 }
 @media(max-height:540px){.examTop{position:static}aside{position:static;max-height:none}#list{max-height:none}}
 @media print{#panes,#layouts{display:none!important}#app #main{display:block}#weekView .timetable{display:block}#app #agenda{display:none}}
+.brand{font-size:clamp(21px,2vw,26px);font-weight:730;letter-spacing:-.035em}
+.brand img{flex:none}
+@media(max-width:860px){
+ .brand{font-size:19px;gap:9px;line-height:1.15}
+ .brandEnd{display:block}
+}
+@media(max-width:600px){
+ .brand{font-size:clamp(16px,4.65vw,19px);gap:7px}
+ nav:has(#admin) #mode span{display:none}
+ nav:has(#admin) #mode svg{display:block}
+ nav:has(#admin) #mode{width:42px}
+}
+@media(max-width:370px){
+ #mode span{display:none}
+ #mode{width:42px}
+ nav:has(#admin) .brand img{display:none}
+}

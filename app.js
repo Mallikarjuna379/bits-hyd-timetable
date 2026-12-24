@@ -189,7 +189,7 @@ function picture(exams){
  const gradient=g.createLinearGradient(0,0,width,100);
  gradient.addColorStop(0,'#16296c');gradient.addColorStop(.55,'#3744d0');gradient.addColorStop(1,'#9326b6');
  g.fillStyle=gradient;g.fillRect(0,0,width,104);g.textBaseline='top';
- line('SLOTWISE    /    BITS HYDERABAD    /    SEM II  2026–27',22,15,16,700,'#e7f5ff');
+ line('BITS Hyderabad Timetable Maker     /     Sem II  2026–27',22,15,16,700,'#e7f5ff');
  line(exams?'My exam schedule':'My timetable',22,47,31,700,'#fff');
  line(S.sel.length+(S.sel.length===1?' course':' courses'),400,54,20,700,'#fff');
  for(const paint of ops)paint();
@@ -224,7 +224,7 @@ async function download(){
    if(!dlg.open||dlg.className!=='exports')return;
    const url=URL.createObjectURL(blob);imageURLs.push(url);
    const name=exams?'exams':'timetable';
-   links.push(`<div><a class="button on" href="${url}" download="slotwise-${name}.png">Save ${name}</a><button type="button" class="openImage" data-preview="${exams?1:0}">View ${name}</button></div>`)
+   links.push(`<div><a class="button on" href="${url}" download="bits-hyderabad-${name}.png">Save ${name}</a><button type="button" class="openImage" data-preview="${exams?1:0}">View ${name}</button></div>`)
   }
   dlg.innerHTML='<div class="title"><h2>Two images ready</h2><button data-x="1">Close</button></div><p>Allow multiple downloads to save both PNGs. If your browser blocks one, open its preview and hold or right-click the image to save it.</p><div class="files">'+links.join('')+'</div><img id="imagePreview" alt="Schedule preview" hidden>';
   for(const button of dlg.querySelectorAll('[data-preview]'))button.onclick=()=>{
@@ -300,7 +300,7 @@ async function readPDF(bytes,progress){
  return result
 }
 let checking=false,version='',draft=false,selectedPDF,lastCheck=0;
-const cacheKey='slotwise:hyd:2026-27:catalog:v1';
+const cacheKey='bits-hyderabad:2026-27:catalog:v1';
 function label(c){return 'Published timetable · '+Object.keys(c).length+' courses'}
 try{const cache=JSON.parse(localStorage.getItem(cacheKey));if(cache?.version&&cache.C){C=cache.C;src=label(C);version=cache.version}}catch{}
 async function refresh(){
