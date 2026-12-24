@@ -1,5 +1,5 @@
 const P=D.P,$=i=>document.getElementById(i),days=['M','T','W','Th','F','S'],full=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-let C=D.C,src='Semester II draft · 405 courses';const ADMIN=!!$('admin');
+let C=D.C,src='Draft · 405 courses';const ADMIN=!!$('admin');
 let S={b:'B.E. Mechanical',m:'M.Sc. Mathematics',y:'4',sel:[],pick:{},lock:{},units:{},free:'',early:false},f='All',q='',msg=[],hist=[];
 try{const o=JSON.parse(localStorage[ADMIN?'slotAdmin':'slotPublic']||'null');if(o)Object.assign(S,o)}catch(e){}
 
@@ -23,19 +23,50 @@ return'No section combination fits with all your selected courses'}
 function add(c){const r=why(c);if(r)return r;const old={...S.pick},p=solve([...S.sel,c]);S.sel.push(c);S.pick=p;
 const moved=Object.keys(old).filter(k=>p[k]&&p[k]!=old[k]).map(k=>`${k.split('|')[0]} ${old[k]} to ${p[k]}`);if(moved.length)msg.push('Sections moved to fit: '+moved.join(', '));return''}
 function remove(c){S.sel=S.sel.filter(x=>x!=c);for(const o of[S.pick,S.lock])for(const k in o)if(k.startsWith(c+'|'))delete o[k]}
-function cores(){const msc=[S.m,S.b].find(x=>x.startsWith('M.Sc')),other=[S.m,S.b].find(x=>x&&x!=msc),b=P[other],m=P[msc],y=+S.y;let a=[];if(b&&m){if(y==2)a=m[2];if(y==3)a=[...m[3],...b[2].filter(c=>!/^(BITS|ECON|MGTS) /.test(c))];if(y==4)a=b[3]}else a=(b||m)?.[y]||[];return[...new Set(a)].filter(c=>C[c]&&c!='MGTS F211')}
-function cat(c){const p=[P[S.b],P[S.m]].filter(Boolean);if(p.some(x=>[...x[2],...x[3]].includes(c)))return'CDC';if(p.some(x=>x.del.includes(c)))return'DEL';return/^(HSS|GS) /.test(c)?'HUEL':'Open'}
+function cores(){const msc=[S.m,S.b].find(x=>x.startsWith('M.Sc')),other=[S.m,S.b].find(x=>x&&x!=msc),b=P[other],m=P[msc],y=+S.y;let a=[];if(b&&m){if(y==2)a=m[2];if(y==3)a=[...m[3],...b[2].filter(c=>!/^(BITS|ECON|MGTS) /.test(c))];if(y==4)a=b[3]}else a=(b||m)?.[y]||[];return[...new Set(a)].filter(c=>C[c]&&c!='MGTS F211'&&!excludedCore(c))}
+function cat(c){if(excludedCore(c))return 'Optional';const p=[P[S.b],P[S.m]].filter(Boolean);if(p.some(x=>[...x[2],...x[3]].includes(c)))return'CDC';if(p.some(x=>x.del.includes(c)))return'DEL';return/^(HSS|GS) /.test(c)?'HUEL':'Open'}
 const hm=t=>((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0')+(t<720?' AM':' PM'),mid=c=>C[c].mid?C[c].mid[0]+', '+hm(C[c].mid[1]):'not listed';
-function list(){$('count').textContent=Object.keys(C).length;const all=Object.keys(C);
-if(!fitCache){const whyMap=Object.create(null);fitCache={whyMap,fits:all.filter(c=>!S.sel.includes(c)&&!(whyMap[c]=why(c)))}}
-const {fits,whyMap}=fitCache,w=c=>whyMap[c];
-$('chips').innerHTML=['All','Fits','CDC','DEL','HUEL','Selected'].map(x=>`<button data-f="${x}" class="${f==x?'on':''}">${x=='Fits'?'Fits '+fits.length:x}</button>`).join('');
-let h=(f=='Fits'?fits:f=='Selected'?S.sel:f=='All'?all:all.filter(c=>cat(c)==f)).filter(c=>(c+' '+C[c].t).toLowerCase().includes(q));
-if(!q)h=[...h].sort((a,b)=>S.sel.includes(b)-S.sel.includes(a)||(cat(b)=='CDC')-(cat(a)=='CDC'));
-$('list').innerHTML=h.slice(0,50).map(c=>{const on=S.sel.includes(c),r=on?'':w(c),ins=Object.values(C[c].s)[0]?.i;
-return`<div class="card ${on?'sel':r?'no':''}" data-c="${c}"><header><b>${c} <span class="mu tag">${cat(c)}</span></b><button data-${on?'del':'add'}="${c}" ${r?'disabled':''}>${on?'Remove':r?'Clash':'+ Add'}</button></header><div class="courseName">${C[c].t}</div><div class="mu">${C[c].u??S.units[c]??'?'} units · Midsem ${mid(c)} · Compre ${C[c].end||'not listed'}${ins?'<br>'+ins:''}</div>${r?`<div class="why">${r}</div>`:''}${on?chooser(c):''}</div>`}).join('')+(h.length>50?`<p class=mu>${h.length-50} more. Type to narrow.</p>`:h.length?'':'<p class=mu>No matching course.</p>')}
+function isMechanicalDual(){
+ const degrees=[S.m,S.b]
+ return degrees.some(x=>x.startsWith('M.Sc.'))&&degrees.some(x=>/^B\.E\. Mechanical(?: |$)/.test(x))
+}
+function excludedCore(c){return c==='ME F320'&&isMechanicalDual()}
+function list(){
+ const all=Object.keys(C),core=cores()
+ $('count').textContent=all.length
+ if(!fitCache){
+  const whyMap=Object.create(null)
+  fitCache={whyMap,fits:all.filter(c=>!S.sel.includes(c)&&!(whyMap[c]=why(c)))}
+ }
+ const {fits,whyMap}=fitCache
+ $('chips').innerHTML=['All','Fits','CDC','DEL','HUEL','Selected'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}" class="${f===x?'on':''}">${x==='Fits'?'Fits '+fits.length:x}</button>`).join('')
+ const norm=s=>s.toLowerCase().replace(/[\s.\-]/g,'').replace(/isation/g,'ization')
+ const query=norm(q)
+ const pool=f==='Fits'?fits:f==='Selected'?S.sel:f==='All'?all:all.filter(c=>cat(c)===f)
+ const matches=pool.filter(c=>norm(c+' '+C[c].t).includes(query))
+ function rank(c){
+  if(query&&norm(c)===query)return 0
+  if(S.sel.includes(c))return 1
+  if(core.includes(c))return 2
+  if(cat(c)==='CDC')return 3
+  return whyMap[c]?5:4
+ }
+ matches.sort((a,b)=>rank(a)-rank(b))
+ $('list').innerHTML=matches.slice(0,50).map(c=>{
+  const selected=S.sel.includes(c),r=selected?'':whyMap[c],kind=cat(c),color=selected?hue(c):({CDC:251,DEL:185,HUEL:324,Open:211,Optional:211}[kind]||240)
+  const ins=Object.values(C[c].s)[0]?.i||'',units=S.units[c]??C[c].u
+  return `<article style="--h:${color}" class="card ${selected?'sel':r?'no':''}" data-c="${c}"><header><b>${c}</b><span class="tag">${kind}</span><button data-${selected?'del':'add'}="${c}" ${r?'disabled':''}>${selected?'Remove':r?'Blocked':'+ Add'}</button></header>
+  <div class="courseName">${displayTitle(c)}</div>
+  <div class="stats"><span>${units==null?'Units TBA':units+' units'}</span> <span>Mid ${C[c].mid?.[0]||'—'}</span> <span>End ${C[c].end||'—'}</span></div>
+  ${ins&&!selected?'<div class="teacher" title="'+escapeAttr(ins)+'">'+ins+'</div>':''}
+  ${r?'<div class="why">'+r+'</div>':''}
+  ${selected?'<details><summary>Choose sections</summary>'+chooser(c)+'</details>':''}</article>`
+ }).join('')+(matches.length>50?`<p class="mu">${matches.length-50} more courses. Refine your search.</p>`:matches.length?'':'<p class="mu">No courses match. Try another code or filter.</p>')
+}
+
+
 const hue=c=>[248,174,332,28,207,284,140,357,195,78][S.sel.indexOf(c)%10]??225;
-function blocks(c,n,ghost){const k=c+'|'+n.replace(/\d+/,'');return C[c].s[n].m.map(([ds,hs,room])=>ds.map(d=>{const a=Math.min(...hs);return`<button class="b ${ghost?'ghost':''}" data-s="${k}" style="--h:${ghost?190:hue(c)};grid-column:${days.indexOf(d)+2};grid-row:${a+1}/span ${Math.max(...hs)-a+1}"><b>${c} · ${n}</b><br><span class="subject">${C[c].t}</span><br>Room ${room||'not listed'}${S.prof?'<br>'+C[c].s[n].i:''}${S.lock[k]?'<br>Pinned':''}</button>`}).join('')).join('')}
+
 function chooser(c){return Object.entries(types(c)).map(([t,a])=>{const k=c+'|'+t,kind={L:'Lecture',T:'Tutorial',P:'Practical'}[t]||t;return`<label>${kind} professor / section<select data-l="${k}"><option value="">Automatic (now ${S.pick[k]||'none'})</option>${a.map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),x=C[c].s[n];return`<option value="${n}" ${S.lock[k]==n?'selected':''} ${ok?'':'disabled'}>${n} · ${x.i} · ${x.m.map(m=>m[0].join('')+' H'+m[1].join(',')).join('; ')}${ok?'':' (clashes)'}</option>`}).join('')}</select></label>`}).join('')}
 // Theme, schedule and exam views share the same plan.
 const lightIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>';
@@ -58,9 +89,9 @@ function choosePane(next,scroll=true){
  if(scroll&&phone.matches)$('panes').scrollIntoView({block:'start'})
 }
 choosePane('courses',false);
-function meetingList(){
+function meetingList(picks=S.pick){
  const out=[];
- for(const [k,n] of Object.entries(S.pick)){
+ for(const [k,n] of Object.entries(picks)){
   const c=k.split('|')[0],s=C[c].s[n];
   for(const [ds,hs,room] of s.m)for(const day of ds){
    const hours=[...new Set(hs)].sort((a,b)=>a-b);
@@ -76,12 +107,12 @@ const hour=x=>((x+6)%12+1)+(x<5?' AM':' PM'),periods=x=>'H'+x.a+(x.b>x.a?'–H'+
 function agenda(){
  const classes=meetingList(),noTime=S.sel.filter(c=>!classes.some(x=>x.c===c));
  const view=layout||(phone.matches?'agenda':'grid');
- $('weekView').dataset.view=view;
+ $('weekView').dataset.view=view;$('main').dataset.view=view;
  for(const b of $('layouts').children)b.setAttribute('aria-pressed',b.dataset.layout===view);
  $('weekCount').textContent=S.sel.length;
  $('agenda').innerHTML=S.sel.length?full.map((day,i)=>{
   const rows=classes.filter(x=>x.d===i);
-  return '<div class="day"><h3>'+day+'</h3>'+(rows.length?rows.map(x=>`<button class="meeting" data-s="${x.k}" style="--h:${hue(x.c)}"><span>${hour(x.a)}<small>${periods(x)}</small></span><span><strong>${x.c} · ${x.n}</strong><span>${C[x.c].t}</span><small>Room ${x.room}${S.lock[x.k]?' · Pinned':''}${S.prof&&x.prof?'<br>'+x.prof:''}</small></span></button>`).join(''):'<span class="freeDay">No classes</span>')+'</div>'
+  return '<div class="day"><h3>'+day+'</h3>'+(rows.length?rows.map(x=>`<button class="meeting" data-s="${x.k}" style="--h:${hue(x.c)}"><span>${hour(x.a)}<small>${periods(x)}</small></span><span><strong>${x.c} · ${x.n}</strong><span>${displayTitle(x.c)}</span><small>Room ${x.room}${S.lock[x.k]?' · Pinned':''}${S.prof&&x.prof?'<br>'+x.prof:''}</small></span></button>`).join(''):'<span class="freeDay">No classes</span>')+'</div>'
  }).join('')+(noTime.length?'<p class="helper">No class time listed for '+noTime.join(', ')+'.</p>':''):'<button class="jump" data-pane="courses">Browse courses</button>'
 }
 phone.addEventListener('change',()=>{layout='';agenda()});
@@ -104,7 +135,7 @@ function showExams(all,type='Both'){
  const button=(title,key,val,selected)=>`<button data-${key}="${val}" aria-pressed="${selected}">${title}</button>`;
  const rows=(type==='Both'?['Midsem','Compre']:[type]).flatMap(t=>examRows(codes,t)).sort((a,b)=>a.order-b.order||a.c.localeCompare(b.c));
  const listed=rows.filter(x=>x.scheduled),missing=rows.filter(x=>!x.scheduled);
- const item=x=>`<div class="examItem"><div><b>${x.date}</b><span class="kind ${x.type}">${x.type}</span></div><div><b>${x.c}</b><div>${C[x.c].t}</div><span>${x.when}</span></div></div>`;
+ const item=x=>`<div class="examItem"><div><b>${x.date}</b><span class="kind ${x.type}">${x.type}</span></div><div><b>${x.c}</b><div>${displayTitle(x.c)}</div><span>${x.when}</span></div></div>`;
  $('dlg').className='exams';
  $('dlg').innerHTML=`<div class="examTop"><div class="title"><h2>Exams · 2027</h2><button data-x="1">Close</button></div>
  <div class="switches">${button('My courses ('+S.sel.length+')','scope','my',!all)}${button('All courses','scope','all',all)}</div>
@@ -167,7 +198,7 @@ function picture(exams){
     const main=x.scheduled?x.date:'Pending';
     const second=x.scheduled?(type==='Midsem'?hm(C[x.c].mid[1]):C[x.c].end.split(/\s+/)[1]||'TBC'):'';
     const time=x.scheduled&&type==='Midsem'?'Ends '+hm(C[x.c].mid[2]):x.when.replace(/ \(.*\)/,'');
-    row(x.c,main,second,x.c+'  ·  '+time,C[x.c].t)
+    row(x.c,main,second,x.c+'  ·  '+time,displayTitle(x.c))
    }
    y+=12
   }
@@ -176,7 +207,7 @@ function picture(exams){
   for(let d=0;d<6;d++){
    const day=items.filter(x=>x.d===d);if(!day.length)continue;
    heading(full[d]);
-   for(const x of day)row(x.c,hour(x.a),periods(x),x.c+'  ·  '+x.n+'  ·  '+(x.room==='Unlisted'?'Room pending':x.room),C[x.c].t,S.prof?x.prof:'');
+   for(const x of day)row(x.c,hour(x.a),periods(x),x.c+'  ·  '+x.n+'  ·  '+(x.room==='Unlisted'?'Room pending':x.room),displayTitle(x.c),S.prof?x.prof:'');
    y+=9
   }
   const pending=S.sel.filter(c=>!items.some(x=>x.c===c));
@@ -190,74 +221,254 @@ function picture(exams){
  gradient.addColorStop(0,'#16296c');gradient.addColorStop(.55,'#3744d0');gradient.addColorStop(1,'#9326b6');
  g.fillStyle=gradient;g.fillRect(0,0,width,104);g.textBaseline='top';
  line('BITS Hyderabad Timetable Maker     /     Sem II  2026–27',22,15,16,700,'#e7f5ff');
- line(exams?'My exam schedule':'My timetable',22,47,31,700,'#fff');
+ line(exams?'My exam schedule':'Day by day',22,47,31,700,'#fff');
  line(S.sel.length+(S.sel.length===1?' course':' courses'),400,54,20,700,'#fff');
  for(const paint of ops)paint();
  return canvas
 }
-let imageURLs=[],drawing=false;
-function releaseImages(){
- const old=imageURLs.splice(0);
- setTimeout(()=>old.forEach(u=>URL.revokeObjectURL(u)),60000)
+function gridPicture(){
+ const classes=meetingList(),hours=weekHours(classes)
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ if(!ctx)throw Error('Canvas unavailable')
+ const width=1560,edge=22,time=100,col=(width-2*edge-time)/6,top=158
+ const ink='#192241',sub='#384460',banner='#efefff'
+ const font=(size,bold=false)=>(bold?700:500)+' '+size+'px "Segoe UI",Arial,sans-serif'
+ function split(text,max,size,bold=false){
+  ctx.font=font(size,bold)
+  const out=[];let line=''
+  for(const word of text.split(/\s+/)){
+   const next=line?line+' '+word:word
+   if(ctx.measureText(next).width<=max){line=next;continue}
+   if(line)out.push(line)
+   line=''
+   for(const c of word){
+    if(line&&ctx.measureText(line+c).width>max){out.push(line);line=''}
+    line+=c
+   }
+  }
+  if(line)out.push(line)
+  return out
+ }
+ const heights=hours.map(()=>60)
+ for(const x of classes){
+  x.lines=split(displayTitle(x.c),col-35,18,true)
+  x.info=split('Room '+x.room,col-35,18)
+  const idx=hours.indexOf(x.a),count=x.b-x.a+1
+  const need=Math.ceil((56+x.lines.length*22+x.info.length*22)/count)
+  for(let j=0;j<count;j++)heights[idx+j]=Math.max(heights[idx+j],need)
+ }
+ const y=[top];heights.forEach(v=>y.push(y.at(-1)+v))
+ const tail=[]
+ for(const c of S.sel){
+  if(!classes.some(x=>x.c===c))tail.push(...split(c+' · '+displayTitle(c)+' — Class time not listed',width-80,19))
+  if(S.prof)for(const [k,n] of Object.entries(S.pick))if(k.startsWith(c+'|')&&C[c].s[n].i)tail.push(...split(c+' · '+n+'    '+C[c].s[n].i,width-80,19))
+ }
+ const height=y.at(-1)+24+(tail.length?22+tail.length*25:0)
+ const scale=Math.min(2,8190/height,Math.sqrt(12000000/(width*height)))
+ canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);ctx.scale(scale,scale)
+ const rect=(x,y,w,h,color,r=0)=>{ctx.fillStyle=color;if(r&&ctx.roundRect){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}else ctx.fillRect(x,y,w,h)}
+ const text=(s,x,y,size,bold=false,color=ink,align='left')=>{ctx.font=font(size,bold);ctx.textBaseline='middle';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(s,x,y)}
+ rect(0,0,width,height,'#ffffff')
+ const gradient=ctx.createLinearGradient(0,0,width,90)
+ gradient.addColorStop(0,'#142c66');gradient.addColorStop(.53,'#4233cf');gradient.addColorStop(1,'#9d26ab')
+ rect(0,0,width,92,gradient)
+ text('Weekly timetable',edge+8,45,36,true,'#fff')
+ text('BITS Hyderabad Timetable Maker    /    Semester II  2026–27',width-edge-8,45,23,true,'#f6f3ff','right')
+ rect(edge,105,width-edge*2,53,banner,10)
+ text('Time',edge+time/2,131,20,true,sub,'center')
+ for(let i=0;i<6;i++)text(full[i],edge+time+(i+.5)*col,131,22,true,ink,'center')
+ hours.forEach((h,r)=>{
+  rect(edge,y[r],width-edge*2,heights[r],r%2?'#f7f9ff':'#fff')
+  rect(edge,y[r],time,heights[r],'#f0f3fb')
+  text(hour(h),edge+time/2,y[r]+heights[r]/2,20,true,sub,'center')
+  rect(edge,y[r],width-edge*2,1.35,'#d5dbef')
+ })
+ rect(edge,y.at(-1),width-edge*2,1.35,'#d5dbef')
+ for(let i=0;i<=6;i++)rect(edge+time+i*col,top,1.35,y.at(-1)-top,'#d5dbef')
+ for(const x of classes){
+  const r=hours.indexOf(x.a),end=hours.indexOf(x.b)+1,left=edge+time+x.d*col+5,t=y[r]+5,h=y[end]-y[r]-10
+  const tone=hue(x.c)
+  rect(left,t,col-10,h,'hsl('+tone+' 80% 94%)',10)
+  rect(left,t+3,6,h-6,'hsl('+tone+' 70% 49%)',3)
+  const start=t+(h-((x.lines.length+x.info.length)*22+26))/2+13
+  text(x.c+' · '+x.n,left+15,start,21,true,'hsl('+tone+' 62% 30%)')
+  let pos=start+25
+  for(const line of x.lines){text(line,left+15,pos,18,true);pos+=22}
+  for(const line of x.info){text(line,left+15,pos,18,false,sub);pos+=22}
+ }
+ tail.forEach((v,i)=>text(v,edge+8,y.at(-1)+30+i*25,19,false,sub))
+ return canvas
 }
-function renderPNG(exams){
+// Store the PNGs without recompressing them. Only build this archive on request.
+async function packPNGs(files){
+ const entries=[],directory=[],now=new Date()
+ const time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1)
+ const date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate()
+ const table=Uint32Array.from({length:256},(_,i)=>{
+  for(let j=0;j<8;j++)i=(i>>>1)^((i&1)?0xedb88320:0)
+  return i
+ })
+ let size=0,dirSize=0
+ for(const {name,blob} of files){
+  const filename=new TextEncoder().encode(name)
+  let crc=-1
+  for(const b of new Uint8Array(await blob.arrayBuffer()))crc=table[(crc^b)&255]^(crc>>>8)
+  const local=new DataView(new ArrayBuffer(30))
+  local.setUint32(0,0x04034b50,true)
+  local.setUint16(4,20,true)
+  local.setUint16(10,time,true)
+  local.setUint16(12,date,true)
+  local.setUint32(14,~crc,true)
+  local.setUint32(18,blob.size,true)
+  local.setUint32(22,blob.size,true)
+  local.setUint16(26,filename.length,true)
+  const central=new DataView(new ArrayBuffer(46))
+  central.setUint32(0,0x02014b50,true)
+  central.setUint16(4,20,true)
+  new Uint8Array(central.buffer,6,26).set(new Uint8Array(local.buffer,4))
+  central.setUint32(42,size,true)
+  entries.push(local,filename,blob)
+  directory.push(central,filename)
+  size+=local.byteLength+filename.length+blob.size
+  dirSize+=central.byteLength+filename.length
+ }
+ const end=new DataView(new ArrayBuffer(22))
+ end.setUint32(0,0x06054b50,true)
+ end.setUint16(8,files.length,true)
+ end.setUint16(10,files.length,true)
+ end.setUint32(12,dirSize,true)
+ end.setUint32(16,size,true)
+ return new Blob([...entries,...directory,end],{type:'application/zip'})
+}
+let imageURLs=[],drawing=false
+function releaseImages(){
+ const old=imageURLs.splice(0)
+ setTimeout(()=>old.forEach(url=>URL.revokeObjectURL(url)),60000)
+}
+function renderPNG(type){
  return new Promise((resolve,reject)=>{
-  const canvas=picture(exams);
+  const canvas=type==='grid'?gridPicture():picture(type==='exams')
   canvas.toBlob(blob=>{
-   canvas.width=canvas.height=1;
+   canvas.width=canvas.height=1
    if(!blob)reject(Error('Image could not be created'));else resolve(blob)
   },'image/png')
  })
 }
 async function download(){
- if(!S.sel.length||drawing)return;
- drawing=true;
- const dlg=$('dlg');
- dlg.className='exports';
- dlg.innerHTML='<h2>Preparing two images…</h2>';
- dlg.showModal();
- dlg.onclose=()=>{releaseImages();dlg.onclose=null};
+ if(!S.sel.length||drawing)return
+ drawing=true
+ const dlg=$('dlg'),files=[['grid','Week grid'],['day-wise','Day by day'],['exams','Exams']]
+ dlg.className='exports'
+ dlg.innerHTML='<div class="title"><h2>Preparing 3 images…</h2><button data-x="1">Cancel</button></div><p id="progress" role="status"></p>'
+ dlg.showModal()
+ dlg.onclose=()=>{if(dlg.open)return;releaseImages();dlg.onclose=null;if(dlg.className==='exports')dlg.replaceChildren()}
  try{
-  const links=[];
-  for(const exams of [false,true]){
-   const blob=await renderPNG(exams);
-   if(!dlg.open||dlg.className!=='exports')return;
-   const url=URL.createObjectURL(blob);imageURLs.push(url);
-   const name=exams?'exams':'timetable';
-   links.push(`<div><a class="button on" href="${url}" download="bits-hyderabad-${name}.png">Save ${name}</a><button type="button" class="openImage" data-preview="${exams?1:0}">View ${name}</button></div>`)
+  const links=[],pngs=[]
+  for(const [type,label] of files){
+   $('progress').textContent=label+' · '+(links.length+1)+' of 3'
+   const blob=await renderPNG(type)
+   if(!dlg.open||dlg.className!=='exports')return
+   const url=URL.createObjectURL(blob);imageURLs.push(url)
+   pngs.push({name:'bits-hyderabad-'+type+'.png',blob})
+   links.push(`<div><a class="button on" href="${url}" download="bits-hyderabad-${type}.png">Save ${label.toLowerCase()}</a><button type="button" class="openImage" data-preview="${links.length}">View ${label.toLowerCase()}</button></div>`)
   }
-  dlg.innerHTML='<div class="title"><h2>Two images ready</h2><button data-x="1">Close</button></div><p>Allow multiple downloads to save both PNGs. If your browser blocks one, open its preview and hold or right-click the image to save it.</p><div class="files">'+links.join('')+'</div><img id="imagePreview" alt="Schedule preview" hidden>';
-  for(const button of dlg.querySelectorAll('[data-preview]'))button.onclick=()=>{
-   const preview=$('imagePreview');
-   preview.src=imageURLs[Number(button.dataset.preview)];
-   preview.alt=button.dataset.preview==='0'?'My timetable':'My exam schedule';
-   preview.hidden=false;
+  dlg.innerHTML='<div class="title"><h2>Three images ready</h2><button data-x="1">Close</button></div><p>If your browser blocks multiple downloads, save all three in one ZIP or pick a PNG below.</p><button id="zip">Save all as ZIP</button><div class="files">'+links.join('')+'</div><img id="imagePreview" alt="Schedule preview" hidden>'
+  $('zip').onclick=async e=>{
+   const b=e.currentTarget
+   b.disabled=true;b.textContent='Preparing ZIP…'
+   try{
+    const archive=await packPNGs(pngs)
+    if(dlg.open&&b.isConnected)saveFile('bits-hyderabad-timetable.zip',archive)
+    b.textContent='Save all as ZIP'
+   }catch{b.textContent='Could not create ZIP. Retry'}
+   finally{b.disabled=false}
+  }
+  for(const b of dlg.querySelectorAll('[data-preview]'))b.onclick=()=>{
+   const preview=$('imagePreview'),idx=Number(b.dataset.preview)
+   preview.alt=files[idx][1];preview.hidden=false
    preview.onload=()=>preview.scrollIntoView({block:'nearest'})
-  };
+   preview.src=imageURLs[idx]
+  }
   for(const a of dlg.querySelectorAll('a[download]'))a.click()
  }catch(err){
-  if(dlg.open)dlg.innerHTML='<h2>Image export failed</h2><p>Try again with professor names off, or open the planner in another browser.</p><button data-x="1">Close</button>'
+  if(dlg.open&&dlg.className==='exports')dlg.innerHTML='<h2>Image export failed</h2><p>Try again with professor names off, or open the planner in another browser.</p><button data-x="1">Close</button>'
  }finally{drawing=false}
 }
 
 
 function saveFile(filename,data){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
-function grid(ghost){let h='<div class="timeLabel">Time</div>'+full.map((d,i)=>`<div style="grid-row:1;grid-column:${i+2}"><b>${d}</b></div>`).join('');
-for(let x=1;x<=12;x++){h+=`<div style="grid-row:${x+1};grid-column:1">${(x+6)%12+1}${x<5?' AM':' PM'}<br><span class=mu>H${x}</span></div>`;for(let d=0;d<6;d++)h+=`<div style="grid-row:${x+1};grid-column:${d+2}"></div>`}
-for(const k in S.pick)h+=blocks(k.split('|')[0],S.pick[k]);
-if(ghost){const p=solve([...S.sel,ghost]);if(p)for(const k in p)if(k.startsWith(ghost+'|'))h+=blocks(ghost,p[k],1)}$('g').innerHTML=h}
-function main(){const bad=[];S.sel.forEach((a,i)=>S.sel.slice(i+1).forEach(b=>{const e=exam(a,b);if(e.length)bad.push(e+' clash: '+a+' and '+b)}));
-const by=examRows(S.sel,'Midsem').map(x=>x.c);
-$('main').innerHTML=`<div class="weekhead"><div><h2>My week</h2><span class="mu">${S.sel.length} ${S.sel.length===1?'course':'courses'} &nbsp;·&nbsp; ${total(S.sel)} / 25 units</span></div><div class="actions"><button id="undo" ${hist.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10h10a6 6 0 1 1 0 12h-3M9 5l-5 5 5 5"/></svg> Undo</button><button id="clr" ${S.sel.length?'':'disabled'}>Clear</button><button id="dl" class="on" ${S.sel.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download (2 PNGs)</button></div></div><div class="filters"><label>Free day <select id=free>${opt(['',...days],S.free).replace(/>(M|T|W|Th|F|S)</g,(_,d)=>'>'+full[days.indexOf(d)]+'<')}</select></label><label><input type=checkbox id=early ${S.early?'checked':''}> No 8 AM</label><label><input type=checkbox id=prof ${S.prof?'checked':''}> Show professors</label></div>${[...msg,...bad].map(m=>`<div class="why">${m}</div>`).join('')}<div class="helper">${S.sel.length?'Select a class to change or pin its section.':'Add a course or load your core courses to start your week.'}</div><div id="layouts" class="switches"><button data-layout="grid">Week grid</button><button data-layout="agenda">Day by day</button></div><div id="weekView"><div class="w timetable"><div id=g></div></div><div id="agenda"></div></div><div class="registered" ${S.sel.length?'':'hidden'}><h3>Selected courses and exams</h3><div class=w><table><tr><th>Course<th>Units<th>Midsem 2027<th>Compre 2027<th></tr>${by.map(c=>`<tr><td><b>${c}</b> ${C[c].t}<td><input type=number min=0 style=width:64px data-u="${c}" value="${U(c)}" aria-label="Units ${c}"><td>${mid(c)}<td>${C[c].end||'not listed'}<td><button data-del="${c}">Remove</button>`).join('')}</table></div></div>`;grid();agenda()}
+// The regular schedule ends at H10. Later hours belong only to the selected sections.
+function weekHours(classes){
+ const rows=Array.from({length:10},(_,i)=>i+1)
+ for(const h of [11,12])if(classes.some(x=>x.a<=h&&x.b>=h))rows.push(h)
+ return rows
+}
+function displayTitle(c){
+ return C[c].t.split(' ').map(w=>/^(AI|CAD|CAM|CS|DNA|EE|EEE|IC|II|III|IV|IT|V|VI|VII|VLSI|DSP|RF|IP|ML|IOT|CNC|CMOS|MEMS|SQL|NMR)$/.test(w)?w:
+ w.toLowerCase().replace(/(^|[-/(])[a-z]/g,v=>v.toUpperCase())).join(' ')
+}
+function grid(ghost){
+ const meetings=meetingList(),rows=weekHours(meetings),g=$('g')
+ g.classList.toggle('withStaff',!!S.prof)
+ g.style.setProperty('--rows',rows.length)
+ let html='<div class="timeLabel">Time</div>'+full.map((d,i)=>`<div class="weekday" style="grid-row:1;grid-column:${i+2}"><span>${d}</span><abbr>${d.slice(0,3)}</abbr></div>`).join('')
+ rows.forEach((h,r)=>{
+  html+=`<div class="hour" data-hour="${h}" style="grid-row:${r+2};grid-column:1">${hour(h)}</div>`
+  for(let i=0;i<6;i++)html+=`<div class="cell" style="grid-row:${r+2};grid-column:${i+2}"></div>`
+ })
+ const tile=(x,preview=false)=>{
+  const start=rows.indexOf(x.a),end=rows.indexOf(x.b)
+  if(start<0||end<0)return ''
+  const name=displayTitle(x.c),staff=x.prof||'Instructor not listed',pin=S.lock[x.k]?' · Pinned':'';
+  const info=[x.c,x.n,name,full[x.d],hour(x.a),periods(x),'Room '+x.room,staff].join(' · ')+pin
+  return `<button class="b${preview?' ghost':''}" ${preview?'disabled aria-hidden="true"':''} data-s="${x.k}" style="--h:${preview?191:hue(x.c)};grid-column:${x.d+2};grid-row:${start+2}/span ${end-start+1}" aria-label="${escapeAttr(info)}" title="${escapeAttr(info)}"><span class="blockText"><b>${x.c} <em>${x.n}</em></b><span class="detail">${S.prof?staff:name}</span><span class="room">${x.room}${pin}</span></span></button>`
+ }
+ for(const x of meetings)html+=tile(x)
+ if(ghost){
+  const p=solve([...S.sel,ghost])
+  if(p)for(const x of meetingList(p))if(x.c===ghost)html+=tile(x,true)
+ }
+ g.innerHTML=html
+}
+function escapeAttr(s){return s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+function showRegistered(){
+ const by=examRows(S.sel,'Midsem').map(x=>x.c);
+ const dlg=$('dlg');dlg.className='registry'
+ dlg.innerHTML=`<div class="title"><h2>Selected courses</h2><button data-x="1">Close</button></div>
+ <p class="mu">${total(S.sel)} of 25 units · Semester II</p>
+ ${by.map(c=>`<div class="reg" style="--h:${hue(c)}"><div><b>${c} · ${displayTitle(c)}</b>
+ <div class="mu">Midsem &nbsp;${mid(c)} &nbsp; · &nbsp; Compre &nbsp;${C[c].end||'not listed'}</div></div>
+ <div class="regControls"><label>Units <input type="number" min="0" max="25" data-u="${c}" value="${U(c)}" aria-label="Units ${c}"></label><button data-del="${c}">Remove</button></div></div>`).join('')||'<p>No courses selected yet.</p>'}`
+ if(!dlg.open)dlg.showModal()
+}
+function main(){
+ const bad=[];S.sel.forEach((a,i)=>S.sel.slice(i+1).forEach(b=>{const e=exam(a,b);if(e.length)bad.push(e+' clash: '+a+' and '+b)}))
+ const alerts=[...msg,...bad]
+ const optDay=opt(['',...days],S.free).replace(/>(M|T|W|Th|F|S)</g,(_,d)=>'>'+full[days.indexOf(d)]+'<')
+ $('main').innerHTML=`<div class="weekhead">
+ <div class="weekTitle"><h2>My week</h2><button id="selected" title="Review courses, edit units and see exam dates" ${S.sel.length?'':'disabled'}>${S.sel.length} ${S.sel.length===1?'course':'courses'} · ${total(S.sel)} / 25 units ${S.sel.length?'›':''}</button></div>
+ <div class="actions"><button id="undo" title="Undo" aria-label="Undo" ${hist.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-4M9 4l-5 5 5 5"/></svg><span>Undo</span></button><button id="clr" ${S.sel.length?'':'disabled'}>Clear</button>
+ <button id="dl" class="on" ${S.sel.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download <span>3 PNGs</span></button></div></div>
+ <div class="options">
+ <div class="filters"><label>Free day <select id="free">${optDay}</select></label><label><input type="checkbox" id="early" ${S.early?'checked':''}>No 8 AM</label><label><input type="checkbox" id="prof" ${S.prof?'checked':''}>Professors</label></div>
+ <div id="layouts" class="switches"><button data-layout="grid"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Grid</button><button data-layout="agenda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg>Day by day</button></div></div>
+ <div id="weekView"><div class="w timetable"><div id="g"></div></div><div id="agenda"></div></div>
+ ${alerts.length?'<button id="alerts" class="why" aria-live="polite">'+(alerts.length>1?alerts.length+' updates · ':'')+alerts[0]+'</button>':''}`
+ grid();agenda()
+ if(alerts.length)$('alerts').onclick=()=>{const d=$('dlg');d.className='alerts';d.innerHTML='<div class="title"><h2>Timetable updates</h2><button data-x="1">Close</button></div>'+alerts.map(x=>'<p class="why">'+x+'</p>').join('');d.showModal()}
+ if($('dlg').open&&$('dlg').className==='registry')showRegistered()
+}
+
+
 const opt=(a,v)=>a.map(x=>`<option value="${x}" ${x==v?'selected':''}>${x||'None'}</option>`).join('');
 function draw(){fitCache=null;save();const n=Object.keys(P);const na=(a,v)=>opt(a,v).replace('>None<','>None<');$('ms').innerHTML=na(['',...n],S.m);$('bs').innerHTML=na(['',...n.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b);$('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<');list();main();$('ttl').textContent=src}
-function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c}: choose section</h3>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-pin="${k}|">Unpin (automatic)</button><button data-x=1>Close</button>`;$('dlg').showModal()}
+function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>Choose a section to pin it to your week.</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-pin="${k}|">Unpin (automatic)</button><button data-x=1>Close</button>`;$('dlg').showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-if(t.id=='dl')return download();
+if(t.id==='selected')return showRegistered();if(t.id=='dl')return download();
 if(t.id==='ex')return showExams(!S.sel.length);
 if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
-if(d.pane)return choosePane(d.pane);
+if(d.pane){choosePane(d.pane);if(t.classList.contains('jump'))$('q').focus();return}
 if(d.layout){layout=d.layout;agenda();return}
 if(d.f){f=d.f;$('list').scrollTop=0;return list()}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
 if(!['load','undo','clr'].includes(t.id)&&!d.add&&!d.del&&!d.pin)return;
@@ -266,13 +477,13 @@ else{snap();msg=[];
 if(d.add){const reason=add(d.add);if(reason)msg.push(reason);else if(phone.matches)note(d.add+' added to My week')}else if(d.del)remove(d.del);
 else if(d.pin){const[c,ty,n]=d.pin.split('|'),k=c+'|'+ty,l={...S.lock};if(n)l[k]=n;else delete l[k];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}$('dlg').close()}
 else if(t.id=='clr'){S.sel=[];S.pick={};S.lock={};S.units={}}
-else if(t.id=='load'){S.sel=[];S.pick={};S.lock={};for(const c of cores()){const r=add(c);if(r)msg.push(`${c} not added: ${r}`)}}}
+else if(t.id=='load'){q='';f='All';$('q').value='';$('list').scrollTop=0;S.sel=[];S.pick={};S.lock={};for(const c of cores()){const r=add(c);if(r)msg.push(`${c} not added: ${r}`)}}}
 draw();if(t.id==='load'&&phone.matches&&S.sel.length)choosePane('week')});
 document.addEventListener('change',e=>{if(e.target.id=='pdf')return;const t=e.target,key={bs:'b',ms:'m',ys:'y'}[t.id];if(t.id=='q')return;snap();msg=[];
-if(t.id=='prof')S.prof=t.checked;else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)msg.push('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
+if(t.id=='prof')S.prof=t.checked;else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)note('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
 document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value.toLowerCase().trim();$('list').scrollTop=0;list()}});
-document.addEventListener('mouseover',e=>{if(!matchMedia('(hover:hover)').matches||$('weekView').dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid(S.sel.includes(c.dataset.c)?null:c.dataset.c)});
-document.addEventListener('mouseout',e=>{if(!matchMedia('(hover:hover)').matches||$('weekView').dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid()});
+document.addEventListener('mouseover',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid(S.sel.includes(c.dataset.c)?null:c.dataset.c)});
+document.addEventListener('mouseout',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid()});
 
 // Each browser keeps its own plan. Only the course catalogue is shared.
 function reconcile(next,label,updated=false){
@@ -310,7 +521,7 @@ async function refresh(){
  const url='./timetable.pdf?check='+Math.floor(Date.now()/60000);
  const head=await fetch(url,{method:'HEAD',cache:'no-store'});
  if(head.status===404){
- if(version&&!draft){try{localStorage.removeItem(cacheKey)}catch{}version='';reconcile(D.C,'Semester II draft · 405 courses',true)}
+ if(version&&!draft){try{localStorage.removeItem(cacheKey)}catch{}version='';reconcile(D.C,'Draft · 405 courses',true)}
  if(!draft)$('ttl').textContent=src;
  return}
  if(!head.ok)throw Error();
