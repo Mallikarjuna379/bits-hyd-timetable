@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#321832">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Ona6EIfpN47dy0RUasAKkuax9pCcyIgOPUATalkK3Zo='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Admin · BITS Hyderabad Timetable Maker</title>
+<link rel="icon" href="mark.svg?v=10">
+<link rel="stylesheet" href="style.css?v=10">
+<style>
+body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:100vh;min-height:100dvh;padding:22px 14px}
+#gate{width:min(410px,100%);padding:clamp(24px,5vw,36px);border-radius:26px;box-shadow:0 14px 56px #49193529;border:1px solid #ffde9973;background:var(--card)}
+#gate img{display:block;width:57px;height:57px}
+#gate .campusName{display:flex;align-items:center;gap:14px;font-size:16px;font-weight:690;line-height:1.28}
+#gate .campusName span{display:block;color:var(--mu);font-size:14px;font-weight:540}
+#gate h1{font-size:28px;margin:28px 0 8px;text-shadow:none}
+#gate p{font-size:15px;line-height:1.48;color:var(--mu);margin:0 0 23px}
+#gate label{font-size:14px;font-weight:650}
+#gate input,#gate button{width:100%;min-height:48px;font-size:16px}
+#gate input{margin:6px 0 14px;background:var(--tint)}
+#gate button{font-weight:700}
+#gate output:not(:empty){display:block;color:var(--bad);margin-bottom:14px;font-size:15px}
+#gate a{display:block;font-size:15px;font-weight:620;text-align:center;margin-top:22px;color:var(--ac);text-decoration:none}
+#gate a:hover{text-decoration:underline}
+#editor .leave{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;padding-top:14px;border-top:1px solid var(--ln)}
+#editor .leave .public{margin:0;text-decoration:none}
+#editor .leave #lockNow{width:auto}
+</style>
+</head><body class="locked">
+<main id="gate">
+  <div class="campusName"><img src="mark.svg?v=10" alt=""><div>BITS Hyderabad<span>Timetable Maker</span></div></div>
+  <h1>Admin access</h1>
+  <p>Enter your private code to preview a new timetable. Publishing requires GitHub write access.</p>
+  <form id="unlock" autocomplete="off">
+    <label for="access">Admin code</label>
+    <input id="access" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Paste your code" aria-describedby="problem">
+    <output id="problem" role="alert"></output>
+    <button class="on" type="submit"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0"/></svg>Unlock admin panel</button>
+  </form>
+  <noscript>Enable JavaScript to unlock this page.</noscript>
+  <a href="./">Go to public timetable →</a>
+</main>
+<script>
+(() => {
+  'use strict';
+  try {
+    const theme = localStorage.slotTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  } catch {}
+  const form = document.getElementById('unlock');
+  const field = document.getElementById('access');
+  const problem = document.getElementById('problem');
+  const bytes = text => Uint8Array.from(atob(text), x => x.charCodeAt(0));
+  const panel = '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';
+  async function openPanel(code) {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(code)) throw Error();
+    const key = await crypto.subtle.importKey('raw', bytes(code.replaceAll('-', '+').replaceAll('_', '/') + '='), 'AES-GCM', false, ['decrypt']);
+    const data = bytes(panel);
+    const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:data.slice(0,12)}, key, data.slice(12));
+    return new TextDecoder().decode(plain);
+  }
+  function load(src) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.body.append(script);
+    });
+  }
+  function lock() {
+    document.body.replaceChildren();
+    location.reload();
+  }
+  window.addEventListener('pagehide', () => {
+    field.value = '';
+    if (!document.body.classList.contains('locked')) document.body.replaceChildren();
+  });
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (field.disabled) return;
+    problem.textContent = '';
+    if (!window.crypto?.subtle || window.top !== window.self) {
+      problem.textContent = 'Open the admin page directly in a secure browser tab.';
+      return;
+    }
+    field.disabled = true;
+    let html;
+    try {
+      const opening = openPanel(field.value.trim());
+      field.value = '';
+      html = await opening;
+    } catch {
+      field.disabled = false;
+      problem.textContent = 'Incorrect admin code. Copy the full code and try again.';
+      field.focus();
+      return;
+    }
+    document.body.classList.remove('locked');
+    document.body.innerHTML = html;
+    document.getElementById('lockNow').onclick = lock;
+    let expiry;
+    function extend() {
+      clearTimeout(expiry);
+      expiry = setTimeout(lock, 30 * 60 * 1000);
+    }
+    extend();
+    for (const event of ['pointerdown','keydown','change','wheel']) document.addEventListener(event, extend, {passive:true});
+    try {
+      await load('./catalog.js');
+      await load('./reader.js');
+      await load('./app.js?v=9');
+    } catch {
+      document.body.textContent = 'The timetable could not load. Refresh this page and try again.';
+    }
+  });
+})();
+</script>
+</body></html>
