@@ -8,7 +8,7 @@ const U=c=>S.units[c]??C[c].u??0,total=a=>a.reduce((s,c)=>s+ +U(c),0),types=c=>{
 const meetingCache=new WeakMap();
 function cells(c,n){const section=C[c].s[n];if(!meetingCache.has(section))meetingCache.set(section,[...new Set(section.m.flatMap(([d,h])=>d.flatMap(x=>h.map(y=>x+y))))]);return meetingCache.get(section)}
 const allowed=x=>x.slice(0,-1)!==undefined&&!(S.free&&x.replace(/\d+/,'')==S.free)&&!(S.early&&x.replace(/\D/g,'')=='1');
-function solve(list,lock=S.lock,pref=S.pick,filters=true){const need=[];for(const c of list)for(const[t,a]of Object.entries(types(c))){const k=c+'|'+t,l=lock[k];need.push([k,c,l?[l]:[...a].sort((x,y)=>(y==pref[k])-(x==pref[k]))])}
+function solve(list,lock=S.lock,pref=S.pick,filters=true){const need=[];for(const c of list)for(const[t,a]of Object.entries(types(c))){const k=c+'|'+t,l=lock[k];if(l==='__removed__')continue;need.push([k,c,l?[l]:[...a].sort((x,y)=>(y==pref[k])-(x==pref[k]))])}
 need.sort((a,b)=>a[2].length-b[2].length);const used=new Set,out={};let steps=0;
 return(function go(i){if(i==need.length)return true;if(++steps>40000)return false;const[k,c,o]=need[i];for(const n of o){const x=cells(c,n);if(x.some(v=>used.has(v)||(filters&&!allowed(v))))continue;x.forEach(v=>used.add(v));out[k]=n;if(go(i+1))return true;x.forEach(v=>used.delete(v))}return false})(0)?out:null}
 function exam(a,b){const p=C[a],r=[];const q=C[b];if(p.mid&&q.mid&&p.mid[0]==q.mid[0]&&p.mid[1]<q.mid[2]&&q.mid[1]<p.mid[2])r.push('Midsem');if(p.end&&p.end==q.end)r.push('Compre');return r}
@@ -448,7 +448,7 @@ function grid(ghost){
   const p=solve([...S.sel,ghost])
   if(p)for(const x of meetingList(p))if(x.c===ghost)html+=tile(x,true)
  }
- g.innerHTML=html
+ g.innerHTML=html;g.parentElement.querySelector('.missingSections')?.remove();const missing=Object.keys(S.lock).filter(k=>S.lock[k]==='__removed__'&&S.sel.includes(k.split('|')[0]));if(missing.length){const row=document.createElement('div');row.className='missingSections';row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:8px';for(const k of missing){const b=document.createElement('button');b.type='button';b.dataset.s=k;b.textContent='Choose '+({L:'lecture',T:'tutorial',P:'lab'}[k.split('|')[1]]||'section')+' for '+k.split('|')[0];row.append(b)}g.before(row)}for(const tile of g.querySelectorAll('button.b:not(.ghost)')){const b=document.createElement('button');b.type='button';b.dataset.drop=tile.dataset.s;b.textContent='×';b.setAttribute('aria-label','Remove section: '+tile.getAttribute('aria-label'));b.title='Remove this section';b.style.cssText='grid-row:'+tile.style.gridRow+';grid-column:'+tile.style.gridColumn+';place-self:start end;position:relative;z-index:20;width:26px;height:26px;padding:0;margin:2px;border-radius:50%;background:#fff;color:#222;border:1px solid #555;line-height:1;font-size:18px;cursor:pointer';tile.style.paddingRight='30px';g.append(b)}
 }
 function escapeAttr(s){return s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function showRegistered(){
@@ -482,7 +482,7 @@ function main(){
 
 const opt=(a,v)=>a.map(x=>`<option value="${x}" ${x==v?'selected':''}>${x||'None'}</option>`).join('');
 function draw(){fitCache=null;save();const n=Object.keys(P);const na=(a,v)=>opt(a,v).replace('>None<','>None<');$('ms').innerHTML=na(['',...n],S.m);$('bs').innerHTML=na(['',...n.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b);$('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<');list();main();$('ttl').textContent=src}
-function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>Choose a section to pin it to your week.</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-pin="${k}|">Unpin (automatic)</button><button data-x=1>Close</button>`;$('dlg').showModal()}
+function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>${S.lock[k]==='__removed__'?'Section removed. Choose another section, or close to leave it removed.':'Choose a section to pin it to your week.'}</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-pin="${k}|">Unpin (automatic)</button><button data-drop="${k}">Remove this section</button><button data-drop-course="${c}">Remove this course</button><button data-x=1>Close</button>`;$('dlg').showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
 if(t.id==='shareNow')return openShare();if(t.id==='selected')return showRegistered();if(t.id=='dl')return download();
 if(t.id==='ex')return showExams(!S.sel.length);
@@ -490,7 +490,7 @@ if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
 if(d.pane){choosePane(d.pane);if(t.classList.contains('jump'))$('q').focus();return}
 if(d.layout){layout=d.layout;agenda();return}
-if(d.f){f=d.f;list();firstCourse();return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
+if(d.f){f=d.f;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
 if(!['load','undo','clr'].includes(t.id)&&!d.add&&!d.del&&!d.pin)return;
 if(t.id=='undo'){const h=hist.pop();if(h)S=JSON.parse(h);msg=[]}
 else{snap();msg=[];
@@ -512,7 +512,7 @@ function reconcile(next,label,updated=false){
  C=next;src=label;hist=[];msg=[];
  const changed=chosen.filter(c=>JSON.stringify(previous[c])!==JSON.stringify(C[c]));
  if(updated)msg.push('Timetable updated.'+(changed.length?' Check '+changed.join(', ')+'.':' Your courses are unchanged.'));
- for(const k in S.lock){const c=k.split('|')[0];if(!C[c]?.s[S.lock[k]])delete S.lock[k]}
+ for(const k in S.lock){const c=k.split('|')[0];if(!C[c]||(S.lock[k]==='__removed__'?!types(c)[k.split('|')[1]]:!C[c].s[S.lock[k]]))delete S.lock[k]}
  S.sel=[];S.pick={};
  for(const c of chosen){
   if(!C[c]){msg.push(c+' is no longer listed.');continue}
@@ -537,7 +537,7 @@ function planURL(){
  const root=new URL('./',location.href)
  if(!S.sel.length)return root.href
  const rows=S.sel.map(code=>{
-  const picks=Object.keys(types(code)).map(type=>{
+  const picks=Object.keys(types(code)).filter(type=>S.pick[code+'|'+type]).map(type=>{
    const key=code+'|'+type
    const section=S.pick[key]
    return S.lock[key]?section:section.toLowerCase()
@@ -578,7 +578,7 @@ function restorePlan({m,b,y,free,flags,rows},catalogue){
   requirePlan(typeof code==='string'&&Object.hasOwn(catalogue,code)&&!state.sel.includes(code))
   const course=catalogue[code]
   const groups=new Set(Object.keys(course.s).map(n=>n.replace(/\d+/,'')))
-  requirePlan(Array.isArray(picks)&&picks.length===groups.size)
+  requirePlan(Array.isArray(picks)&&picks.length<=groups.size)
   requirePlan(override===null||(Number.isInteger(override)&&override>=0&&override<=25))
   if(override!==null)state.units[code]=override
   units+=override??course.u??0
@@ -596,7 +596,7 @@ function restorePlan({m,b,y,free,flags,rows},catalogue){
    }
    for(const slot of used)occupied.add(slot)
   }
-  state.sel.push(code)
+  for(const type of groups)state.lock[code+'|'+type]='__removed__';state.sel.push(code)
  }
  return state
 }
