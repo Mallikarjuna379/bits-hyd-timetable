@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="g" x1="0" y1="0" x2=".95" y2="1"><stop stop-color="#1588ff"/><stop offset=".5" stop-color="#593af2"/><stop offset="1" stop-color="#ce45dd"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#g)"/><path d="M8 14 20 8l12 6-12 6Z" fill="white"/><path d="m9 20 11 5.5L31 20M9 26l11 5.5L31 26" fill="none" stroke="white" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sunrise">
+  <defs>
+    <linearGradient id="sky" x2=".25" y2="1">
+      <stop stop-color="#392268"/><stop offset=".48" stop-color="#af3768"/><stop offset=".78" stop-color="#fd7441"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fffdd2"/><stop offset=".6" stop-color="#ffe461"/><stop offset="1" stop-color="#ffbd2a"/>
+    </linearGradient>
+    <clipPath id="edge"><rect width="64" height="64" rx="17"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="64" height="64" fill="url(#sky)"/>
+    <path d="M32 8v6m-13-2 3 5m-13 4 5 3m-9 9h6m34-21-3 5m13 4-5 3m9 9h-6" stroke="#fff1a1" stroke-width="3.7" stroke-linecap="round"/>
+    <circle cx="32" cy="36.5" r="16.5" fill="url(#sun)"/>
+    <path fill="#812757" d="M0 37Q15 36 32 43T64 46V64H0Z"/>
+    <path fill="#302051" d="M0 54C24 54 36 36 64 37V64H0Z"/>
+    <path fill="none" stroke="#ffd66a" stroke-width="3" stroke-linecap="round" d="M24 48h16m-12 7h8"/>
+  </g>
+</svg>
