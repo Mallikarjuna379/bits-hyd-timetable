@@ -5,7 +5,11 @@
 <meta name="description" content="Build a weekly timetable for BITS Hyderabad, check class and exam clashes and save your schedule.">
 <meta name="theme-color" content="#ffdc88">
 <link rel="icon" href="mark.svg?v=10"><link rel="stylesheet" href="style.css?v=10">
-<script>try{document.documentElement.classList.toggle('dark',(localStorage.slotTheme|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch{}</script></head><body>
+<script>try{document.documentElement.classList.toggle('dark',(localStorage.slotTheme|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch{}</script><style>
+.byline{justify-self:center;display:flex;align-items:center;gap:8px;width:fit-content;margin:6px auto 10px;padding:7px 14px 7px 10px;border:1px solid var(--edge);border-radius:14px;background:var(--card);box-shadow:var(--shadow);color:var(--mu);font-size:14px;font-weight:550}
+.byline strong{color:var(--gold);font-weight:740}
+@media print{.byline{display:none}}
+</style></head><body>
 <nav><img class="campus" src="campus.jpg" width="1400" height="350" fetchpriority="high" alt=""><div class="brand"><img src="mark.svg?v=10" alt="" width="36" height="36"><div><h1>BITS Hyderabad <span class="brandEnd">Timetable Maker</span></h1><div class="subtitle"><span>Sem II · 2026–27</span><span id="ttl" aria-live="polite">Draft · 405 courses</span></div></div></div>
 <div class="actions"><button id="share" aria-label="Share timetable" title="Share timetable"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></svg> <span>Share</span></button><button id="mode" aria-label="Switch theme" title="Switch theme"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg></button></div></nav>
 <div class="setup"><label>First degree<select id="ms"></select></label><label>Second degree<select id="bs"></select></label><label>Year<select id="ys" aria-label="Year"></select></label><button id="load" class="on"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6"/></svg> Load core courses</button></div>
@@ -37,7 +41,9 @@
 
 
 <script src="catalog.js"></script><script src="reader.js"></script><script src="app.js?v=12"></script>
-<footer style="width:fit-content;margin:16px auto;padding:7px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--card);font-size:13px;font-weight:600">Made by Mallikarjuna</footer>
-<script  data-goatcounter="https://slotwise-bits-hyd.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<footer class="byline"><img src="mark.svg?v=10" width="21" height="21" alt=""><span>Made by <strong>Mallikarjuna</strong></span></footer>
+<script data-goatcounter="https://slotwise-bits-hyd.goatcounter.com/count"
+ data-goatcounter-settings='{"path":"/bits-hyd-timetable","no_session":true,"no_events":true}'
+ async src="https://gc.zgo.at/count.js" referrerpolicy="no-referrer"></script>
 </body></html>
 
