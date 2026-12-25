@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#321832">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Ona6EIfpN47dy0RUasAKkuax9pCcyIgOPUATalkK3Zo='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-pC1e1IPCGrKT+u1p7MDaHfhXoVNlXpNYyV6cUbqlfA0='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com/user https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents/timetable.pdf; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Admin · BITS Hyderabad Timetable Maker</title>
 <link rel="icon" href="mark.svg?v=10">
 <link rel="stylesheet" href="style.css?v=10">
@@ -27,12 +27,32 @@ body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:1
 #editor .leave{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px;padding-top:14px;border-top:1px solid var(--ln)}
 #editor .leave .public{margin:0;text-decoration:none}
 #editor .leave #lockNow{width:auto}
+#editor{width:min(500px,95vw);max-height:90dvh;overflow:auto}
+#editor #intro,#editor ol,#editor #check,#editor #manual p{font-size:15px;line-height:1.45;margin:12px 0}
+#editor .eye{letter-spacing:.08em;font-size:12px;color:var(--gold)}
+#editor #linkState{font-size:14px;font-weight:650;margin:10px 0;color:var(--gold);overflow-wrap:anywhere}
+#editor #linkState[data-error],#editor #check[data-error]{color:var(--bad)}
+#editor #connection,#editor #manual{background:var(--tint);padding:12px 15px;border:1px solid var(--ln);border-radius:14px;margin:10px 0}
+#editor summary,#editor a{color:var(--ac);font-size:15px;font-weight:650}
+#editor #connection li{margin:7px 0}
+#editor #keyInput{display:block;margin:5px 0 10px;width:100%;font-size:16px}
+#editor label{font-weight:620;font-size:14px}
+#editor .remember{display:flex;align-items:center;gap:8px}
+#editor .remember input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--ac)}
+#editor small{display:block;font-size:13px;line-height:1.45;margin:9px 0;color:var(--mu)}
+#editor #forget{width:auto;border:none;background:none;padding:0;font-size:14px;color:var(--ac);margin-bottom:13px;text-decoration:underline}
+#editor :is(#up,#previewOnly,#connect,#publishNow,#stopPublish){min-height:44px;margin-top:8px}
+#editor #up:disabled{display:none}
+#editor #copyPDF{margin-bottom:10px}
+#check{white-space:pre-line}
+#editor .leave{margin-top:14px}
+#editor #manual{margin-top:14px}
 </style>
 </head><body class="locked">
 <main id="gate">
   <div class="campusName"><img src="mark.svg?v=10" alt=""><div>BITS Hyderabad<span>Timetable Maker</span></div></div>
   <h1>Admin access</h1>
-  <p>Enter your private code to preview a new timetable. Publishing requires GitHub write access.</p>
+  <p>Unlock with your private code to preview or publish a timetable PDF.</p>
   <form id="unlock" autocomplete="off">
     <label for="access">Admin code</label>
     <input id="access" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Paste your code" aria-describedby="problem">
@@ -53,13 +73,295 @@ body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:1
   const field = document.getElementById('access');
   const problem = document.getElementById('problem');
   const bytes = text => Uint8Array.from(atob(text), x => x.charCodeAt(0));
-  const panel = 'nr86Tlyz0HC/K4530mJT0volOnGrndw5URuf9z8Qenmn5cN1Tl1gOdQSYwUN1dlE8cWEZiwAHtrCm9qAu+R83rSJMCqBMD1+gaoM9XEc0jAJRT29LMgVmsVa3pUH8+E6yzJGGXOjTxW/pqZdipQ4UC3pRsXpMd/BY9eyusgSipompE3WEa/sOPY0CMDgTmiqCbFxgVreAymGQ5b4QPUZKjm12jxGGTZmIndIhLIYjIB/f9/NcPR7skyp3lEaGuDD2mzgU3J3nxHfjJUtWVgbbDNy7XorY8/pUn/KmdNH46BuZH0kwss+es7p46+kyRrimnqZtNkEfuF4j2JQB/RVlq2AWgpHMGNoKJOwHMi4vKcJJDZiSyUBbIFs6R+6gjCbqZUEbMZ7+U7xmOSXRPb0l6MdT6BqlX85SW5S55n+8hr9PxDvhToAW3iL9aLnFE3E0v+4YZBCZIXbRJ6Sg6EQaom4jBSKn1e8OhqW8WRGnDyuSga/yRORWip4UDU+inxF0KHLnBELMEtDkguh/q8MONsNQbnLqrL4zhaiy6LoDUCpgpQy2P3x+enNmCrxh1qxKmBIcczJ2nYHP5coba1KDFJgwAky30uzFJRr4tKiJWJ2EYqcWRI8pNNaD643/ivqj2Il/h/Kqo1N+xIv8VZYaVGPFmyxD0RuY+nroIjtiW4CvYdYuOgCQx369BxIukIWwVZVTeVSFtELwbDJAwKpu70sBUOXkDRj6Q0NtottbDZjDOOnrJxh4M3jKOXfLWVWIcjFgwJd33IsMdLjzWqSja3cxFrlsKsNUagYF1irbr/arF6t9zaaFv1Zotb4NG4N6OPxVhqu97Ba+oILoiWe+Z2RpLwmpdtJC5nunTv+Dg698t3HXYKT4Fi+tjjiuv1l+JhQjkifo0eWymLgbZ4E+XPnBOXXOI8BzbDqFQ7JoN/QfE8mjs/LDcUgsaGo8hReZ4+CGJ7+dukxhlDYFv9hpureiM20RrRgyfrVMeO+5LGAoFdhPDCJTyEvIZjdWg0JWrVrhcD+/s2D60SvFMNfCf1irIYbxdju8REVURH+Z+21TdCVttrIjL83YF1+FuaECJAdi5OY4ERmdIXDlqU62ROpM+c/wVMTDqdAZ7cu0ZWAsvhe3uZEZml/s1W56yoh638D+2xFQekLQoAgSQQ13UHTCHwJKVDA5etS6x2PNVm/9FyLZJ+o3uPFPWfKuomYteA40GPxHSwAJp0h9NXVySRHUVjXVdKX5Jw7HUO+PoY+baxuRyDOKhQ+kAgxlchjjPucStGvsqZplvU3uzrlehpU8svVkXqWy9p2FUPa3LcQaP32hziKN+UnWWyu0+Uui7Vp3LyJVZtn166PyGQBtlOIlH3rMK/7udh3b6nxSepSvN28W2CQTN8rBRRLMzNKs00fV9Q/lpxJo5IZvsHL25x7zxRVctpVximeuZC66OVzGJymfzvUvoJHo7cc5XP0k2Ig7QV9UMr6xbSM6LiSNOkjHtNqlzA0kpPSPpePc1IPHMvdJTsCbvtz8NIlfvaH4vMTcvJV/4CgouNocVPxTtFHe75KR5fhEMTjTGe0YIzVNit3h0zxmieUGsfc4I96z5jGE7bGR4fpj6+NP9BRYVr9BflJBrD2k9eAtFEs89Bt8UczsgiFVbDWwhQTpCFvLDu7tKLlVf4ukVOGuP2dAEERyFW4iuWcrbTeSxcsoJnTlLYvHzm6MpSwti3mYrncFwShOt3e1gFtx05OmcIIaEop7tFL+tTAK9r2oku/HbFj/frdXCMuU5Df8JgRBzxWXEygbRD5XcUQ/ly46rx8P/DcYAFR294Fk3KH1wezQKgiES8Z0ltyK4GtEO6k3mGEN3SfsKu3S0R+IpbVjJJHSfmF3B68J8DXA8zTzQA3MJbVZr2LTu3ZrIINHjgSnjaPxS0mnXbsJ/q6sdQT4bRKXxQqPnJD81H0XChvd/zFX5AGPhH+ws3eVgz60ikcZYxjMqVFV+/OKcql7P75VLyFrUml/nRw0Ps/VyPs5oaIDfNL1UHn2yPxIg9P2Q635aR4RcsNj/VywxUKpO4EE/qqe1WPjqi1/Dee4cnHi/ccdh6JJhRZ37eAZicF8jLJTZ34+t+gPJKdDOQbJoTgLH/kC2UzWS34zOTIsUcOcQzg9jhs7dutK0wSBGm1F/nEsM++NplPygj3y7vYNzgFj68HxvCXWw04Fvy3lUrgqaeoqugctzylcgk3wooNgypOay1I1ZEIgn/9P1Ryqkbl11/Rssy8wHBW348GqpHb+tNvPYeS4wzgE0h3m9J11cmC9G3JWVy/EtzCiLyeaNtTJf3vCftrLbDkW7Op2Pmn8mnn5aSTB/xvFOqZaMRJceFduIp9tG2cNf0ttTE6QqmiN8py/F7G/Q3ZwspAd9DtEmUwQJBrczBI92Vl4jYdz3YjitHHgJfNzVU25a8FjKZHpPTVZ0mPA1prtoDQ8cs7crJxdnqZHn41EG0aUpr1S5zzgWMrEV+VQtAhPkSIxacOpgyt59/fguQiz8+WJjCXZCh5HjhkkPIdevAH6NnuNEIJTXr1rNh7Ulxx2qCodAEczpb7J9l+XuS1qM59I6FrbE+IEcuRw8orfqnD79SESIwrUAOT2mPTPMl8azFxZx2c7tt6WYuTK9s9Y/h/ioF4ardocmp2uSV/l3cufyacGeTpoH1UlDdnLCvyrXodz2wUhsg+okuFmx+6dMmuvgORThaGEok2mBPQKgX/vfn69eJAHYEAh3zm+2JjtGOni9siKJ1Wfh1jMFCG6b00V+vPnYjN3mwZfzicOA1CSZQpK2JIcKF63iphh8AY91Re33hAnu89GBr2Qx53Cdafyu0e8+YqPeTGjFir5g2fPXgK7fAOR56ss3r7NA+KNIairVMHA6kIR7HhpTH5Ahn9C/MvAm3nwAtwlZTF8wi9fc1cHarAaWe+c1IiRcDDtLfwp6Tte2ecOv3AJP/XIiAfJQ6jJGPoqkB8hQ2DFadEcuS5GlEhiAgOsf9bohBqfxbvwRlYN/yRVlbiQu3ocDOZQiFGL7e9i2tnoBe2Ub4zz3Wz/iKEdIPne0GI0Crs1WoWTbL6Ir7G84WOo9dmvpHZu7cfa3AUpFFrydsDc812aqipnzuBhEu0gM/rhpyOPB4vr4dNIWg4DDQLKLllkHod4l1V3IQnTKV5B355IWPr2OISTNSyBBvy9nnGoWvRSsLgcrHk/NIxUb8v/WPTPrYtTFab21R7x9Bu8M+lqkOBiOQueMozSaU3RZcFvNWaIWNxSsI3eCUuFR5g61u26L38zLFRjLYqwZCr9qfuh5B5sLLhfCxSBrWv2CxJv/suZZbpdItt2gVFpJP+4SzXoyY5pNmGdZawguqpqDqGNE7+tRVPrg16l+zZSYy1r4iNQfOFHpvnt37RjqjoJGJK0XEUqs7kIAvpwJSYYFAD7WirpaamWKQJE/rs0k9dGgMVW/znevDVl5MDGxn6VWmhRSB/HPpGSfvlwd9qi8yuGESr8SGw017h/qatArAinFMBNPrfi4/QQwH8cmaH3Qg5R35KlVlWZqnkH5FsBrtXVrHEDHgEnZc670KaXwMaX8krQGPdsdW46DTt5ygbhc3dHUbH/hnGbCHwzWB2syI3JR2o36PK1AaqMdhkep+IEEKEo9Egoc583RUamIFPNlq4XVOqeBzdn4J5loFciei4eilFs4KBnABTDlsd6XoIiOwepXfTxy0+loxgNrWrqbjRMUzZAJ8ev5HAkYCB0ZcXYQQXDFBpJj0hK2zzYDG5bL38CR51uQIvejK61qqPZGsFtv4ygQQWWbRpRnfgpdjEmCov1eGhzMMvLQNjOF+5Hqq7j+9qUwIWkkvN6TK9vlOdI0+isjkRfSwfTq05y9iVRx5RrMlfLZNNvbdjWJjRJhGSKKn9ZDqrU/OEummb3G4u7KP6Do0DgEy8zrW2rkobmAX3y8mFUHbd3mXXEDLED3smcWsoJEAhIFTJOlEk0cnmTKtQDJL1TKOSOPVzmrdltc4/VapKYYbk1DiHQyqGB/fc8W6sDt3nI2sGkTplpV7MJ6p0SFwOJBjcywwg4nuvylQPos0LsJrWBK1roOW1Bvsxc5/yGm5atx7VypS5domq0KGHdvzTrVe56pGoFlOqRt/at324J550u4EiI/kJ0kO2fIGbzaMi/j7IwfuCPVZV5MIRJttb2Ds1LUrkGXtJnKa5EQ4heZsTGpEe/D17Gud8j6KhbSPPhwiQEm/sLZAn/4u5zS4E2y1g1LJ6mSS0o4UfczkmYQ853DhJit268UcjHYuejx+0l49vFIzRhQMSb7ZJKtxgZiQwMmEQJM2M2eaAbf1RKwtyRKdslAiznS0JUNRg8PEiGaxZokyMtbsU6TgloiInaXa3pZH0L/dZP8Wd6Yo618AXixOmtwYisW/QeERp2Q8JlYiTuAyfdh//IN7md3PacA566iFO3sd7oBkqIe/MICzISbL6g8fBzElswQHwV0LdLvDcPN0cBKMQXm+Cr5J1ut+g0NR0pEZ/wDy6wCyihBBvibFyqiZbtXJp8blELrvElRzrRyBh0IU4fMBRfrl5LNOz2AOJO4VG67vyhFfzBmq3c+Axewwi//0OCty5rfzutv8Su1H9f0R0oVf3I63ExVZHUnMbnqmmRLg75W/tPULGpTfKDNbTfVengmHwNNUN/KdwwJNnLJCXYKNxDMDGU7Mh2tSCNmLxVfUcSUgzdEP+1kQCXd6Fgiq+BzZT+ikh9ohE1rBKFpZUX1QTmwEAhVi7tBrDxIDNkaQ1x3fdBQ8WkW7xPAx15BXljS3ZJT48n3Kg+UPW263WMuTIVZi54zCQdrExzGehanxmrjJrXo8CwFIOoYj1TJcAcKvslqYFv41x7Mc8ZA98GL2h2E2gj79Ktyv6uxTQtZZEWx/idoiEHPgtTBuUJPQL2egKLUPQ2oOgmciPhBQ0m63a/yfTd9bPI1ChSRetNcS4P0gQJQebSswCkbe4GxjElBpOS8tzJXt+X+jHxKL3hZqEJqtFA5C0IYkoZlvBL+czSoYVFN9lr8w9YVwa9Ix3ZFOAZJna75JEhKodnjxLudjGVIZU7yZ9HmrnQwTwRZu5dLmIov4y+wGOHCBANuOKvWSK3iyBGIsAp7ZEOTIs7sddw9oMEON22gwYDRodkcQENPEtzmATvdnvNMenLgi2SBWuWiCWybMcjBjN1WFE0TyjS9WhwQL1X92QsANoY9T2yRFvBR+R6kNu2g4gBDBl6kOgaH+aDkOcUxWjYnaJHAcu1spvIoYkwpUYO6FZbbc+03i5wr0meQIe3GUJq9Q2QDekLYzlfme6v4C/EVgV89LAykb8YoCbbVVEp/dgPj+PY5iy8qFB+hm6RdD/TYE7KRQuyIjCsXabrQMfdptKT+tVRCHQgwg83ihqdIL92LMlNTRvSeWElabRZc+HQwOpcRNtaMWyPz1zqHPHEF6Sy88+8HlustKDdjD67SWtEV83oZaHiRY+zPzBrMmStO5QYqYK2e1eGT3Con0/oYYtaveg/xENljM8LM2lFFHdPOjT+D+Dy5tK5KSM1QM9e9xpvkdSj8o4l4H7/Y/dC0NQ1VrymgPrzVkLNFZsaqjU2AG19jm2vkzwscqDyM6p4Iq9lEXz+lwujTTReGtKMUhkU5khkilud562oqh49j1fQ5NxECIYeX5vWq1lg8VoQm+DaGn9dPdwxz13yfM1VkjdGoUNJvcxQ903Ofo6DaTwAojSUinPOjx3Ek23zuirEaH86Iu0i13bA7qcG0lEdN1axA+BtZgA2X0+zokn30xOG3DY9RRFt3HvIfTA1ekeJobdQHMJKwWHeozC3O+Wlgia09xaAsQvM7LRi0a6mF+ElhYMU3sUi33uw9Y4CUx1LCPxp+/uvWBVMb1DXr5JxnWuJfeo6efuoAA5dWRKS8ud/80axP6bdkAJUbOUE11+5YYMEPTJEKtUMP1J98j/oVfLq4vGI+1MGpOrCbqiGA18UYuuGgb66tNqmF5XvPE/lAWdiWQMoe/3CwI4J2fzEtGGaCzFP2NNtwn4xJU5J/RT/r/eBTs5NNHrHM5MfeSRDTN/q/lgLi9efDZD41QybaG+UYd/9screXYfSh4wqygXVGPAY/5X4tvrL/S3mWfOWlwpdVN1PSvkeAHUElTf+DOv0MgpkGlCE7A70h6NQ1/Mh+F85rI4F7b1w1YOvfOLuYG/KNqzSll3sh7R196oFO4UlXi3Covlcz+wvs+aeaufbDu/aJT871i3eqExVzjx5V3SE0IGU8iSmnM2T+jGEbt4/DRCT2blGC/uFQiQNVr9w3v7K2fSoAc4ooTBRrKnMfgohH1O4m2CcjVTOuS1u8IneanhQOJygUnypNO+5ltGdp8QmNHuU8BxH/6E2qORpyFqp+RS99tlbcMAEyzuPLPKA7uxXxHj6X5joYiuNAUE2nlAGeyTPhU796qXy+sF/31xMAAzzDVkoKFTbIOjWdjej9gyHbfZHGkWBfkXf36sv+oKFxrn6lt8EFhuz/95D+qDKhyKp642b63smR2jEfSA2/5Ng2MgeLCXgnSh8XQFYADrhnn2+Pk6tmid2oABr1sr9XyJzJsRfZ8S31EMKygYK/ETnPTOPMJTIjKiof67hFGMrPQrtBHSjOQUDyVjb9VD1bVYBiPKOEiU7B18LBABUVt0pJA2twgo8miDx2c+wlUbTBgV6qSjF1gcJyDesD43mzm1KIi7HtTzN2/VfRvYPStEmNurTRlhfkfxKQPnl2MynjjBW7UC6miKyFqCVr12LiaVo/WVcmm0YkteAOoVkOldf4lTZ2apkMBaV3aqVqQr9Q/812zQShyyNKx5EyHS35PapoXcygdRSoBaxoGrRn9RSdrT5ic5BpzLOAv3aY+Y5v+6UvkWrLQ95U2ptpAG25dmwrRuBxPIHQPjdFVA+LyftqxB0LsPUNjVErRIC15ETv26tKapM6XtjleHaje9YvSj+hgZEc/U/zcnCwu5NFUWKvSvF15Qq+fFoQpPVwonXFaECbGya/X+yFP4pMSDrI7TRJEwHp78KMY4JXNZm7dK7jJtI8yd4fXLkzNWj7Q0CVwUYbFNcOVhLBWIy56ohJIzYhJiN8lma/e8mwmnM/n7XPeDBlRXD0r6YMc3TlsAXbrbNxxvVijBnp5IrYzISuCCEmLn9bqVsHVTzhTsEukwuOsFVIZjO4eTKND4jVOeOIruJX43F9ahdFx3mtNaKMTeMEyl5iEEZa/BSOGrBjHS+yf5VoOT1z4w9tslUiYv0CJ+TVlFd9v8Oj8bM+vxrwjxYmpo5q3F+8A4iIVXfNyb2xz96M/dQ4xHXgaWjyG6eFbM+ahL7pnuDkjk5iRAmkGk2Pn+wx4MrGfShRIfH49bF/q5XIAwwHaq90zUGPyHD/hB0JcPZKILx/UFuNLhvRT+cDxhdiA2oD0pXOCMPNpAzjqAgyJEKtfgW5EXoKwgFxojgpLUpWcGYsBWTKEXjQNlwd6f2+DRle9WrGeW0O0aMtLW2WeXeQbQBAysfgbDSjt16gg2Cy9yIxRz9yvS9QAnxmruNTDl+x14noO/+hcc9h2ApgOgyyuOF+YDS7P8Juc7FstO12xOzQ+kK2LVJ6XWNFByGhb7f6Yhke3m9F5ik5p/isrGTbpkj8RMpE60+2tI+xc/fc47lV5t/RImgQI1t99EQQmEwHjPOyTr57etAh6BN4J2C7mZ52YzYTkFJzL1deP7dogPlYl0UwSmxBJf1es0aQK3V55lDJ57ZTUYDHo2jmKnlgLzCpozLoiG3vvz+xiR63iNb4RAcj4gsphZgyOH7HXMN+e3Y0/L1BzUezjgx0IXQu5j+28p2ZyJyCRsVbdWr+qNL2KxCVbY2pbjpSmDuNf5yXh3E89Cp5aPtefQu9sZrk8x3ep1Px0L8fWso+HV7lnoeFkvlGc9r0OAkUE3Z4n2WCXDgfoyV8vzXtKH8hpDxLcapxIEWoJDY6cgslKKOTBMN7IwHphAd2l2S2uFdwGx/v7sz17oqnxCxEHfcz5NkN5VZqYX2yu0lgMPgssYUlTaXE9KULO8y/z6+ALQ+X+MFiqL6xyUT2bsKpQrchOdjv2ukZqI3IXKsIBwuitWdV9EGupEH6rZpFWAnK5x0ohXzAkdXLqfwN+bg9xb8cgDmwK7saMRaNBRLchng5enMVOfM/4+qF6pyQvv5h02KS+jUi3yA5gsIx1IEIw1bONL+WqeSwVCJ+rD/vyVFi2UfvzjSzpjreXyNGHbD4f5zkdipthdR5wmdVhBxn6Q1fMUfY7d7XE7PvrcmZ8EN+bJEZ9P71dAFHHL3nb7DM9CG/huf/+rYuTKmTqIlmUQnRMFgIID/TpsEmXb3XcfVgOPZI1N1Sd+ZkKvA1FSHn7ea4Rz8VUc3NjBum0ctBqFxQ42Ve0rL5I138YEZE3UR3LDpVyo7P4xGUiElhzFEk3nDJzvNxp9GfrF2AGkTRyPmG5s0/SsZg==';
+  // Only used in this owner's unlocked admin page. The destination is fixed.
+async function startPublisher(vault) {
+  const by = id => document.getElementById(id);
+  const owner = 'Mallikarjuna379';
+  const repo = 'bits-hyd-timetable';
+  const contents = '/repos/' + owner + '/' + repo + '/contents';
+  const storeKey = 'bits-hyd-timetable:publisher:v1';
+  const enc = new TextEncoder();
+  const output = by('check'), picker = by('pdf'), editor = by('editor');
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const report = (el, msg, error = false) => { el.textContent = msg; el.toggleAttribute('data-error', error); };
+  const status = (msg, error) => report(output,msg,error);
+  const link = (msg, error) => report(by('linkState'),msg,error);
+  const base64 = data => {
+    let str = '';
+    for (let i = 0; i < data.length; i += 24576) str += btoa(String.fromCharCode(...data.subarray(i,i+24576)));
+    return str;
+  };
+  async function seal(value) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const result = await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:enc.encode(storeKey)},vault,enc.encode(value));
+    return base64(iv) + '.' + base64(new Uint8Array(result));
+  }
+  async function unseal(value) {
+    const [iv, data] = value.split('.');
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv),additionalData:enc.encode(storeKey)},vault,bytes(data)));
+  }
+
+  let token = '', baseline, busy = false, finalChoice = false, pending = null;
+  let timer = null, stopped = false, watch = 0, publishedCatalogue = C;
+  const allowed = () => location.origin === 'https://mallikarjuna379.github.io' &&
+    location.pathname === '/bits-hyd-timetable/timetable-admin.html' && !stopped && editor.isConnected;
+  const sync = () => {
+    by('up').disabled = busy || !token;
+    by('previewOnly').disabled = busy;
+    by('connect').disabled = busy;
+    by('keyInput').disabled = busy;
+    by('remember').disabled = busy;
+    by('forget').disabled = busy;
+    by('connection').hidden = !!token;
+    by('connected').hidden = !token;
+    by('publish').hidden = !pending;
+    by('publishNow').hidden = !pending || !token || (busy && !timer);
+    by('stopPublish').hidden = !timer;
+    by('manual').hidden = busy;
+  };
+  function disconnect(msg, failed = false) {
+    token = '';
+    baseline = undefined;
+    try { localStorage.removeItem(storeKey); } catch {}
+    by('keyInput').value = '';
+    by('connection').open = true;
+    link(msg, failed);
+    sync();
+  }
+  function problem(message, auth = false) {
+    const e = new Error(message);
+    e.safe = true;
+    e.auth = auth;
+    return e;
+  }
+  async function api(path, credential, body) {
+    if (!allowed()) throw problem('Use the official GitHub Pages admin address.');
+    const abort = new AbortController();
+    const limit = setTimeout(() => abort.abort(),body ? 120000 : 20000);
+    try {
+      const response = await fetch('https://api.github.com' + path, {
+        method:body ? 'PUT' : 'GET', credentials:'omit', redirect:'error', cache:'no-store',
+        referrerPolicy:'no-referrer', signal:abort.signal,
+        headers:{Accept:'application/vnd.github+json',Authorization:'Bearer ' + credential,
+          ...(body ? {'Content-Type':'application/json'} : {})},
+        body:body ? JSON.stringify(body) : undefined
+      });
+      if (response.status === 401) throw problem('GitHub rejected the token. Reconnect with a valid token.',true);
+      if (response.status === 429 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')) throw problem('GitHub rate limit reached. Try again later.');
+      if (response.status === 403 || response.status === 404) throw problem('Check that the token has Contents read and write access to bits-hyd-timetable and can update main.', true);
+      if (response.status === 409 || response.status === 422) throw problem('GitHub declined the update. Refresh and check the latest timetable and branch permissions before trying again.');
+      if (!response.ok) throw problem('GitHub returned ' + response.status + '. Check the repository before retrying.');
+      return await response.json();
+    } finally { clearTimeout(limit); }
+  }
+  async function currentFile(credential) {
+    const list = await api(contents + '?ref=main',credential);
+    if (!Array.isArray(list) || list.length >= 1000 || !list.some(item=>item.name==='timetable-admin.html')) throw problem('Could not verify the timetable repository.');
+    const current = list.find(item=>item.name==='timetable.pdf');
+    if (!current) return null;
+    if (current.type !== 'file' || !/^[a-f0-9]{40}$/.test(current.sha)) throw problem('Unexpected file at timetable.pdf.');
+    return current.sha;
+  }
+  async function connect(value, save, restored = false) {
+    if (busy) return;
+    busy = true;
+    sync();
+    link('Checking GitHub access…');
+    try {
+      if (!/^github_pat_[A-Za-z0-9_]{20,}$/.test(value)) throw problem('Use a fine-grained GitHub token for this repository.');
+      const account = await api('/user',value);
+      if (account.login?.toLowerCase() !== owner.toLowerCase()) throw problem('Use a token from the repository owner, Mallikarjuna379.',true);
+      baseline = await currentFile(value);
+      if (!allowed()) return;
+      token = value;
+      let note = restored ? 'Remembered on this browser' : 'This session only';
+      if (save) {
+        try {
+          const encrypted = await seal(value);
+          if (!allowed()) return;
+          localStorage.setItem(storeKey,encrypted);
+          note = 'Remembered on this browser';
+        } catch { note = 'This session only. Browser storage is unavailable.'; }
+      } else if (!restored) { try { localStorage.removeItem(storeKey); } catch {} }
+      link('GitHub connected · ' + note);
+      by('connection').open = false;
+    } catch(e) {
+      const message = e.safe ? e.message : 'Could not reach GitHub. Check your connection and try again.';
+      if (e.auth) disconnect(message,true);
+      else { link(message,true); by('connection').open=true; }
+    } finally {
+      busy = false;
+      sync();
+    }
+  }
+
+  const digest = async data => base64(new Uint8Array(await crypto.subtle.digest('SHA-256',data)));
+  async function gitID(data) {
+    const header=enc.encode('blob ' + data.length + '\0');
+    const buf = new Uint8Array(header.length + data.length);
+    buf.set(header); buf.set(data,header.length);
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',buf)),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  async function verifyLive(job, id) {
+    const wanted = await digest(job.data);
+    for (let i=0; i<13; i++) {
+      if (i) await sleep(10000);
+      if (watch !== id || !allowed()) return;
+      try {
+        const response=await fetch('./timetable.pdf?published='+job.sha+'-'+i,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});
+        if (response.ok && await digest(await response.arrayBuffer()) === wanted) {
+          if (watch !== id || !allowed()) return;
+          const stamp = response.headers.get('etag') || response.headers.get('last-modified');
+          if (stamp) {
+            try {localStorage.setItem(cacheKey,JSON.stringify({C:job.catalogue,version:stamp}));} catch {}
+            version = stamp;
+          }
+          publishedCatalogue = job.catalogue;
+          draft = false;
+          selectedPDF = null;
+          src = label(job.catalogue);
+          by('ttl').textContent = src;
+          status('Live on the public site · ' + Object.keys(job.catalogue).length + ' courses. Open planners check for updates every minute.');
+          return;
+        }
+      } catch {}
+    }
+    if (watch === id && allowed()) status('Saved on GitHub. The public PDF could not be verified yet. Check the public timetable after deployment.');
+  }
+  function stopTimer() {
+    clearInterval(timer);
+    timer = null;
+  }
+  function cancel() {
+    if (!timer) return;
+    stopTimer(); busy = false; sync();
+    status('Automatic upload cancelled. This preview is still private.');
+  }
+  async function publish() {
+    if (!pending || !token || !allowed() || (busy && !timer)) return;
+    stopTimer();
+    busy=true;
+    sync();
+    const job = pending;
+    let sent = false;
+    try {
+      status('Checking the current timetable on GitHub…');
+      const previous = await currentFile(token);
+      if (previous !== job.sha) {
+        if (baseline !== previous) throw problem('Another update was published. Refresh and check the new timetable before replacing it.');
+        if (!allowed() || !token) return;
+        const body = {message:'Publish revised BITS Hyderabad timetable (' + Object.keys(job.catalogue).length + ' courses)',branch:'main',content:base64(job.data)};
+        if (previous) body.sha = previous;
+        status('Uploading timetable.pdf to GitHub. Keep this tab open.');
+        sent = true;
+        const result = await api(contents+'/timetable.pdf',token,body);
+        if (result.content?.sha !== job.sha || !result.commit?.sha) throw problem('Upload response could not be verified. Check the repository before retrying.');
+      }
+      baseline = job.sha;
+      pending = null;
+      status((sent ? 'Saved on GitHub.' : 'This PDF is already on GitHub.') + ' Checking the public site…');
+      src = 'Saved · Checking deployment';
+      by('ttl').textContent = src;
+      void verifyLive(job,++watch).catch(()=>{if(allowed()&&!pending)status('Saved on GitHub. Check the public timetable after deployment.');});
+    } catch (e) {
+      const message = e.safe ? e.message : sent ? 'The upload could not be confirmed. Retry with this same PDF to check before uploading again.' : 'Could not reach GitHub. Check your connection and retry.';
+      if (e.auth) disconnect(message,true);
+      status(message,true);
+    } finally { busy = false; sync(); }
+  }
+  function countdown(summary) {
+    let left=8;
+    const update=()=>status(summary+'\nPublishing automatically in '+left+' seconds. Stay on this tab or the countdown will cancel.');
+    update();
+    timer=setInterval(()=>{
+      if (!allowed() || !editor.open || document.hidden) return cancel();
+      if (--left === 0) void publish();
+      else update();
+    },1000);
+    sync();
+  }
+  function choose(final) {
+    if (busy || (final && !token)) return;
+    finalChoice=final;
+    picker.value='';
+    picker.click();
+  }
+  picker.onchange = async event => {
+    const file = picker.files[0];
+    const auto = finalChoice && event.isTrusted;
+    finalChoice=false;
+    picker.value='';
+    if (!file || busy || !allowed()) return;
+    ++watch;
+    busy=true; pending=null; selectedPDF=null;
+    sync();
+    try {
+      if (!/\.pdf$/i.test(file.name) || !file.size || file.size>25*1024*1024) throw problem('Choose a PDF up to 25 MB.');
+      status('Checking the PDF…');
+      const data=new Uint8Array(await file.arrayBuffer());
+      if (new TextDecoder().decode(data.slice(0,5))!=='%PDF-') throw problem('This file is not a PDF.');
+      const catalogue=await readPDF(data.slice(),(page,count)=>status('Checking page '+page+' of '+count+'…'));
+      const sha=await gitID(data);
+      if (!allowed()) return;
+      if (!draft) publishedCatalogue = C;
+      const codes=Object.keys(catalogue), original=Object.keys(publishedCatalogue);
+      const added=codes.filter(c=>!publishedCatalogue[c]).length, removed=original.filter(c=>!catalogue[c]).length;
+      const changes=codes.filter(c=>publishedCatalogue[c]&&JSON.stringify(publishedCatalogue[c])!==JSON.stringify(catalogue[c])).length;
+      const summary=codes.length+' courses · '+added+' added · '+removed+' removed · '+changes+' revised';
+      const count=(obj,test)=>Object.values(obj).filter(test).length;
+      const incomplete=removed>original.length*.2 || [c=>c.mid,c=>c.end,c=>Object.values(c.s).some(s=>s.m.length)].some(test=>count(catalogue,test)<count(publishedCatalogue,test)*.75);
+      draft=true;
+      selectedPDF=file;
+      reconcile(catalogue,'Local preview · '+codes.length+' courses · Unpublished');
+      pending={data,sha,catalogue};
+      if (auto && token && !incomplete && editor.open && !document.hidden) return countdown(summary);
+      status(summary+(incomplete?'\nMany courses, class times or exams appear to be missing. Auto-publish paused. Check the preview before publishing.':'\nPreview only. Close this window to review the timetable.'),incomplete);
+    } catch(e) {
+      status((e.safe?e.message:'Could not read a full BITS timetable. Use a PDF with selectable text in the current format.')+' Nothing was uploaded.',true);
+    } finally { if (!timer) busy=false; sync(); }
+  };
+  by('connect').onclick=()=>{
+    const value=by('keyInput').value.trim();
+    by('keyInput').value='';
+    return connect(value,by('remember').checked);
+  };
+  by('connection').addEventListener('change',e=>e.stopPropagation());
+  by('keyInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();by('connect').click();}};
+  by('forget').onclick=()=>disconnect('Disconnected. Revoke unused tokens in GitHub settings.');
+  by('up').onclick=()=>choose(true);
+  by('previewOnly').onclick=()=>choose(false);
+  by('publishNow').onclick=publish;
+  by('stopPublish').onclick=cancel;
+  editor.addEventListener('close',()=>{cancel();by('keyInput').value='';});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) cancel();});
+  const dispose=()=>{stopped=true;token='';vault=null;pending=null;++watch;stopTimer();};
+  window.addEventListener('pagehide',dispose);
+  by('lockNow').addEventListener('click',dispose);
+  sync();
+  let stored;
+  try { stored=localStorage.getItem(storeKey); } catch {}
+  if (stored) {
+    try {await connect(await unseal(stored),false,true);}
+    catch {disconnect('Reconnect GitHub to publish on this device.',true);}
+  } else {
+    link('One-time setup · Connect GitHub to publish');
+    by('connection').open=true;
+  }
+}
+
+  const panel = 'EW3jnVpDBee5P0/vOWdeM3fqIXBwoe+cD6JmVGgoB0dTS+KuCbT8VkU8orByhB7/yY/VGexnXUUVLyRradRLiwwQRONOO/YwBMZBiFEfi8hp+Y/JGsxvyQ396FPiTR4aQiS5vxGG7I6kM9yRLQWkz6jS0Wp8bWl71EOeNmjwW6BoVJjIgIZZMBKmP1FEUgTgiRZtKG7CgDNqRaGVGSPFqVlHmIgz/5jz02S2E93KSwbl2+LcfVHoHHInXlKZXQSkNDvXYrKptY/5FAfx9LQlQpAnWtugy2Pj0oD5jQ7eiP7kIg/9idAMl1ySgyS8StsJLI2FngX5wtsdlJ2p1em3hOPNmevw8fet1jcIhsAX5GuE1FK3shU+ObOLZcp968cbejo9sssv4B7bztm3w6Z8NenSMav7n+L/gkAN17+OF4vtVZIpZIpzZzk9br7O4BkF9bGrXywU90U12GfyvUGZNcs9j83mZVujJ3DhnyNr+EgOC9CVY6YIzspovGVr8x4QL/F6wL3scfhsIsnt6kB9vEGIbWEX+5+W6ICkXBPI3yhINGugsERTF62EO3uvPhxebbFl1NyW1DYjgOhZLedAjfGRs9iAjqoiwwyCFiUmP8z4M8Yz6Fyd4RKvzMRbrbC6PLoWpMOHXfz2BTCQgv6lmxN/kkbVIVadD3WLFtvDMtaq77W+qkbRIf0Cg0O6COuFPCi2siVeQ+/G4Y28g0NtNlCakvdVIeADfAcpocVrQKoNwWmy3mvhRNgs6WSIEpGdLvr2L8NtOB5MZZxULI54a91Kfk3v7mE4oi/t0vaiY08ASnvLNiWEg6NFaEef9NdHhfcRETxiXFhU0FIKLH638J+brsl6RFIWet2O6r3iLaH38qxBy/fjVR/VTbzhp2uE1MlPFlLs+1rTyfj0C6y8pd5dhZbjANKictf8P0pVEB5bTqklCDRaTDYjdaUCsJW1PJUROQ3lGVi9si+MLeMCj6uINJfnBmthfYDp0YvdXBcuUFaL5n7TQuuAavSSKEtaYPDF8uyGXu30ZlcJ7zO+QyZoVOhabot6+ei4BIlTSQDaDxYVDJrNvgUqvDLEBqRF5m2UxVTrJVJ12L2AxbYsRnRDYZyOD0zFw0I/WERHyhBrSX0O0n9MObbu6YjA5iZL2lySGEVcqhiyffBfUvqkvlTApcjrpixULyg5UBIWRxKThO1zl550lhEFWTlnBQ57d6/BgfViI6HSe1kRPg8e/zYyLwHcLyvtqIUyNLyT5y34yHq47iH8eGp9JCSnC+EN+C9qSqS8HeeGOpUTc1XRCdZRn2JwZbLfYyXkvOPWSFaJ/LZQbryiRwaXOFvESNWLOE5ecPqk3x3XLXIDFWhYOgroqje86EaoWF3E1TDVTFYdbfqglzjU8SjlCrhVdC5o0JCi+5HL0QKTDaNWXlyvvLby9Tvt93oczGt4oT8u1apTmlg09Xxw7fXRn8SNFdcr+rBq8K0lhe9yCjVwyzLBsmlGIJSjjkI5bqbRM0CVcGn3KRFOM63mXr5daA7N0l7zaI3e7ZpptGbhh+IxZ8Vx9L1A0KDj/vW+I65LMOMoSenZXzfrftAnqQRWeVRIhzwxRZ2IoP+02svkx1rjbz8KVC2dDgLcHdhgK6WLjGjn9A5EJDCxv/2Eb8LRYmCvzhDRN0yPvS+hedCHageZcWoMezTXkiKy9T9BaHy0gb/YZt0KzWgGaoIDk++Ev9m2nFOlPj8GmrhCSpBq9qTZSq+kXnQL0hSILLbn8mYfBFav6vdBpwCbNvJ0xB++dbIf7ap+HQrFPJN5yrW7q+vzvswTN7GvJ3NJYYVKYbc3ZmZgU6zG/sadG6F4fM764rWeKn3BbUMi8uUS/X3jTJ96KpPsuOTiwobEY/yAtvThMp0CcLBHz7boXTMDQnuh+r+TxR7eZy9N7Tn+aQiR53hmRh33wzD6YkHzX6QKbTIcu5Z7uKiQsXHPraBRaZUlpd3UjZRMIh2hmBOW6ckGAkpuX/wVolGwoYMCLdMRiuwb00VAnopCv53SOQRKSc3D3LCBcQIf0lvEDVKgn15TMtkBKQ7neK2Ez18gI0psuh0t7UqLuxO0iohYs1K/xR73RT+plo5ChWyQuhufZskp98O70waw4oRZz2FxMyzm2rkfVGTSstSKrfwiiWUNIiEbdW9cvBX/c5l5FfinagmBUbmmgLyvEKZVqop9KTb8/aXka6zLVselSpK0SPgtQqZ/8tmsgEIIuPXckoXqegp7YgbdogYrtx8gtzJXPj2j/J37E4QX8jMnvCB4sw1NwBecuiYbkTQXaBzDLQOONj/Z1inBS2XmHVUpYK/GuOrJkBJJhgnaP7y8wCsIu90OLMjLKQpt2k/LxpOI98tYY5IG3OmgnXApg+t9RKB7OJNKhHdVxTWQ7TtZf+SUzaWMi9L0uI18KieMyQKRUS99oZ1PHftd8NRh31rYX+VO9aEp+Iq8+y2j6psLXkoVDglvIucYFuOxlyU/x/+m2ntLKYQoNSVAOuXsCKUyllsR33gh7G4ozmo8xDncBAiq83t3IX8AEXJ2E7l/1E132G8khS0/blZO7L5s5cSNX7su+7k62jXOem/TIxH+Mtfb5TCFwA+WxsEhOzeZMEQWZMxHAKNkG1/F4lOdj+1eExbZFTxEkjlKTZVsS3rdpMFgIyBQYWcdZM5Mn6V0xlFFuhUIAhx4yL9+1I/gEmcVgrwrT6+G1pirUoaOmggBIpRdNDQsalL2Y/YxZK/3HE/V+83i4+jk+tETyqUIqRwXwJooWV8uMKBKkluxWnuoiwzieIJl/hxUabj9A+ylQSToLJNmbXMJB428/I72K4YvIZDlcq55ewJV8Aczo7YwWNW/rMk3qjaFkkvy0OyDxyAlQF5ZXeh+CcMe6z/hsjvkeSxgpg8BxwQowHyuq/Pzegf3YzCR1VYeL1tXdXK/Dg1BRExYoVgN1jHS8udC03jVOoKp4753mFTJBs4v2egequIhmljSsqF+HrpAC8Ud8Cg7uTVkYMVFx9dlZpy/l/HQBzmKOxd6PMMef7e58nhscGpRGmukBr3mMDJs+N6WnD6qsFYwzw+0kWM8gX1nVQe0I+BwRHY5V2JMynq7+Xuocg4vHNqLDHvG7Ewy3vaIyUfzGCMTCK9MiUHMi6IrxfgUOGbH66F0lwiyOC2GGDLi9wRy0z4gZAG99hkp2OEQgu0qlndvhIKm5AaKBRVuX6M8Y1UvOKAjf9YLaagkOnHXVuzkJs/QkzyTbjnb9T18umGwuRGpC2PrNuNveVz1Bgf/CUmfVg6vwIkIN1tLKwUz2NXl5NMwISxzAY1nuTg8VWIwAH8I2K/xsafSkX1eCsX4lV4FFJedn5Hss1JmgjM2640hh0B06YRLkWEwUHyvBZRVEpLkKIrZWJCpNNCLWekH9cg8ZYXpEMf6QozUq5/b9J4K8bl49frsZYpm8yZPUUKYpsBZlzrR2sds2tl7bQqSLTQ8pPvZboedKXJ81cW7NED82GIhIetFSC53potzzHegPEsNKU3hkqOu6ca8k9FH0y84IfHi8rV4DqftNkIaJE2zQFFqlEh0T2Txmgw8tZlLlhMCv5z8bNUj6qde/AqsxOyyhRiHnSBbfBUvQRvGyDTg56/2W4UHFO1idBJXdVkg+DJPGgDgrjMjiZD7ETjYElKhuPIFA+xPfobgoUSrGwThz75lEjPfyeb5HV63PK+ynHqPnjhPz/3j7hHgYNb/WU1Syaa0zdxWPAWHGB+gS0AW5ylHrDwXBFVDHw/v/W62UQyUh4VR4+0BkIVhdY4OnIsZO2hqAFBFoRZ8RMkdKAzU41P9lzbqPvMxO5Uz8CVeEkRarRxtPOHOoJs0yMEmaaPJZuiqSuSl4z7JBdYs4rBoPPclvWk7yCe00da31tN+UQca8U0ykQ0htlfpodcmDMQwP91zMJVh76MWh60n7DEhGnFGGPU7AHfZ2WipMlBGr1cZWkUtv90BE8iv8QJCV8e8fLmlQjs29ItxtG7WgteZQgeuSoroThU1R3KAO6xyQU6EO79A3i+YTh3rqyddZeQAnGFiwpug/nl75nnDa9OZtSNqw5N6xfuhiWBYeB8g8WumFHOSSV4r37y7tcrCzVqkQg4vYHRDsHa3Vqm0CmWW+Dr2XIdS0Xwy5nYT6gwcr5dSSVCTgUYRA85Ky/rniXA3cbpnyhzcxU9CpwgAEyYNhxPNbjikz1edDZED5/rtkQCjwYKK2ONwC9TVilwQgjRqLQr6CNWJ+M7rjDbAkiD5xCbb/Mco+UcvuTvnlYb29R4R6QaIVFN7ZqSZ5Xd2a464VT8MGX9Q+I+jy9q4P4XjqPxoeT/RhWwg6+ZKGYWzT3QP6tJ68jrsi/PLiSqPB7h4RwBqTFquBPyu06M24SwA8RStn9cQO4wd4v+/qBIUz5rimqK/7o/LyLtUSvepU4q5DGCSs4721hliZuSrf5GjDm4jWMglkfC0SI4MWbrySNLEgrtw0dnX0fUT430A0eUa1slVzXlRiC0RJA8MAOnSt7ud6vKM5GgdEZ+aaMzjitW8A3K8qDUmmdX4cisJlfRd9fQji7U9KEVSuICDHh2SEP8mxiF6y0D9hOWHBgKw/z3bkleNCj2j0QmlYjG6LkimjxTZGcQvEbL3CgQrsQCNb8L4lTUf1f+qu4HEGjLALVvpSNcdcyNrqHCXb0v69PR+h15Qy2mTs9+HmiL5wYnKQBLL57jLm9YthzwbuyOPgXW5qdDH8AayrvBNtv06EKK9Z5MnbuKUjbhz8dYAEbwDVo3LI+U35wYe+yOlrRGK0TN4LUpxSQ6l5uNOagBfogbTQeWefjxHWhIYA2CwbhKIXdaUFG6RCkOMZ3xS9YRxDemmwmcqYru8yY43nsOJfuZVVURJu/KOeEmrJ/Wn/0VU4Y4st6JaClBcIpL90kxV8Oc7pW6K0s6E+JMiNpqhzoAM0Vce+eWJwjawnwlyCvIVcEs/vhBththli4a4e0OFUySwnSERD9tfq9wTaJBNACZIlt8iqCRGGE6KXeP9uZSBFwQEXtPtdp2ojtzcGAcbo8BaKaWwrnaMsVlcKeIsZU6k9JYzBtCb5WOBsBYgoMsO4oRnzaWF90Mp5BZYpDkp4uplRMLxd5DtbCFhug7dWtgBE3u92c07zuiwxP3muxwehk3xuSn7EzOEm6uyaG1F2QjwRsg8e6KtiZ3Z7oRoSz4lnYeyGoyaMJgvyKXK3s8DiVxt2HdOzi/6MJTifVa1K00vcjqdRu0bAZRgBLUZUMmnCcTvpRj5MHaoYcCRxKndAkZMVabb3YJYVgMh8QNQq0W/QaiQ5pUEdGUc19ukd+wHquyTh8mY3x2NEV7t8HgKuDO1X2Sntup5uNolaSBX4ILG6zzR4dC/Dx1UWe3AN0ESiKrTj98pBy4U9PqVP+HIaA4PvyHiU4aSTgR+d6F3XklPuhIUfvLnsyKlFQUvpkyixan6/69lMpAlZRdgmPgQ3qe+Yu4wDebcfBj1bMhA77fsCGZIKoOIFzwrPE0il27116Old+yI1c9Rp/p73URPqohBV+DMCYD2mNxudplwaAuqDrg6XCSKcz+HO/gRMaoe/BMlJqh4fj7fPiLegHAPTfwc7pSxuNgAuTuvEFk1D2yF/ADfb+UPxKfZVonZKAaWGjJYt0siw7OMYeW2hH2NQ+F3FW9t6aOgkMlGa65To+c79fkxotBQTCJlCON/7yngRwyMbXnMQNRUXn4OkJVEGOv1fxrE8xtwCYGMOb7sy8R4RdPKCMAmjeHcZFH7rVzeoVq2lqCZS399DYmR8B/+aA1VcEwkbY5IEOmfX650j418czbZuAx6b6etfpg7JRLYhm9nFwRq6mOmShybzaRVlnNYzEAlXfrYFeH1feU5QtBBrzIlvC3fq+gFNV7F6R+/fkBOZ6wTL/O/wImOSpWBCW1dWyMuFUmtnzaKCWiHZmqsUmSGRj3SL0pJ8h3p1LT6iSCtizPzD2mdfcFG/VYFC0hqe4/Ub3U5J6X76A6U730UOLMJhAwT6MXnpVijT+G5SHxoZkKvjmIp12uESEIifQFFHOEjU3bOhgppjhf+WcyTWWio15Junsz/Zb+EBeCjdcwblhvXfkXS+2VyGueJ7NGmWzpS8KNohWVXf+P5bZkcdMLM9uRT7G8fphJKZyTglBssTArpOPRmp4jk9s8DZIOTTmTofe15tcohSwL64cb8PsiwVhxkEpbx1VwrQG66VFpNJKaqWmMgVFueY0cAnXIwK1tE44wCe0nOMfZiPSbsRX+/6lewkAD/SN5Lh27YXYHeHPuuE2H7021E3N8bcj45PNc1oYsG0J+9CBE6LzhnRp66TE6JxMp3biEzWXrR43VF78sxW4CQTUjILTnhW093GCvyfYnHNCLVcLsITVkQ1UDmAIzQng4utOqWv7vlgAe0YvPCckQt71tp3cj/MuZf64IeWCuYVC2GuaCBrIVjw7xXNSU0cRxthwqqyvw/43NbdfD0oKH8ov1mKGAmf3CXZoHgxMx52jlyrVOea7IJtRV1MjDw6qmuUvpA9cnM+QOt2OKsO47lACzYTogjiiaEjrv6fQ8d3xncq6RoWlvrFdfXOfM7KJoJVKmmsiupAtmvRobmXG75+pU/jqbprcUPmSmYInaojm+bhKD47Ku1CCyWYUjMxzSytNKptmS7PcX6v8/V8ivYwQJbmcQW8MZnLNpYUW2560tUSfocUQX5f+tEKQiiTf5KejPFQGTY5I++nxmpnZS68WwCLssJSks4TYzW1LIUAxmCp1bILQwFOqJ9PwU1xTKKmAaR0qc8wc3as++acKTNS2POjC9UA5ED6swhpkmn6QN90fcSAGck5+ICnJz8IkVHrDCS1p51qbMdzcUQ4hjKWiXoGxc5iEnHJkrW48P9PgMYMkS/8mwGJpj4mhQ75BuO3+T2qGtpRaqRfIBsgsqTvaqfLSSmCxlQY5BCQv7WYw5gW70/QNYgJPgDjsdT/a5WgGwR+xBOkKZCaIOPh1m5UoQ2QK8ure7LHeOzh+MuxElH8x04EUpHbvMETVbZmoy6DOOd1V1kED75OWx7BkAiAGOEv4Q6s8AU9kQM6e89zxkPII7SRrKKzq9u+rYtyv+nn3XrCUNA1k8RRgCbBS6aOJJee4s0a8Y7NZSK3SwlPHrH1gwH7FzcnhuOYT0EWNoe4szLw1YzFKZ4NmzlPX2mLKO6NK8bMQBKa8IWv1YLDNAwrCkwJR9jfCq/v268HYpXRZzM2dCep7CXYlHt/BLisy73TQJAIGUe9JaCRkx1cePcyrjh5aEOK10G6x6ShgbfW2mwvYn6R2U06iwqstMAJv7Y0u/Az9GlCH6U4XfRIzeJyBR59vQALHwBcljm7Cp1BJLQB7J1AkVUPQsD4tsonItNNVWbcc7I2JQD21P0yAYMwFDV0h7bnr55GMrstI6WjajfnAqIG11R00ZbJ3s61yUp+VnHgW42bIh+YM8vOzsO9dVHHm6KSwXPf2n5dFc/aOOKpC25LeTx4igBdMavgXuUh0CLJ95B0/HjP7BoqboBGv+EHZuAUYaW5j32vNtIASc35r5gwtE7w/S1GwGH3jirRuBMmK8OZTQvffFA6Y4AWmp9Pl6rtMXzKTT/amwccK9TVtp2Tbkn5390wblbDS/eAVIKYjSAm7wLJFN3C1drTpbfevscR32RUvMyjksEzJet1S1HA4Da9hn/fK8V8W3jmvmsg6eYXZe7C+5c7hEO2OcMrN+btEOv9HpiLBIxkhd4z8at8SDomGSLrq+kZPjKNMnU4WQQs+Un3Bxu5lUsaqeg2hTUytXF5OURs9KDyk187Lgckyo1oaOpfJ9nW7MChQq7pQILoO+ogojrUhoijrcCFv+YNpo++WV562Tu3EPoQ05G1XgCgqLJGL8kW8iAu0a9r2B3FT30Nu/wCBTlyPXPQ8lkLmbrXTxpjW3o4r45unMlM70uGidSVT4th7jkuHRGjFyRvtIoX8xcNPTzwN6/5vXn1HWVt3c869UScZahEwJ2I+aGzLGlmzt9oeDQLA/wrp1+nr6HtpPGitKqVPLb8tzcm9h8Z4hodo41SNBLR/HuXo27c22qOydMU9IbWF9OR1EKGwD3d1TT21x3bMDkzEFIkFEmWua13B2lGh+UamKMd3J4yrI0yM9Qr3okjq0SoiWpMwzv6PhPqP5QzQ67BFp59LPP3NyuCHjEVmUknP72X+uHoO4XXabCdrqjkjtJ0OcT2jLYdmK0HZ4vI7E6J1bHSSHR4tbCERFqvy9uN2K9Ks6G+EWAw0Q0pAuqqaif4nMrGDJN+o5HbiVvF43B7ohOgYqxQArzsIfTVZLsfXYtht+If/TbLgDDw/AAhIyrBjxTX+TflcY+PRHSaolt/CxCPNPpKuyjWJV5fPPTRYYfDHZ2ht72yiUfODoK/Lhcq8jCcnS4YgdhDyGpZjgPwH+EHoAe2vvCoMNWMcD32j12sxwQ0WgN2dWf36ypKdFfjYni9iHZNNOOH9mo6QWPYOwab2qv1Dk1n+QO+Q6a8WzN8muxTIjmXwYVHZJxUtxZaeVkxOkgX49ohwYJnDrJTOOA/XTuR4sYXIufWlym5q46QmNohgwE3HGGKmNSx4ifbUXjbTSM0rjfUJwPshaBuJkzJHD6f85FTVXAPiCzlb4/B4+MHbP89n/aUo7zPc1Q/7Q//JyFlu+AOB822ClWmE/e1jKnpCkjvLFGs9zqxfclSgyh7KeFb6rPbqGUYVfSF3a88CKLqLq8wJfr40hqzUq3MOzAo3edf64GVeuNsGeg2TKOgJY4BdArhCLZtyc1PPh+dQu822jZo60zqjozr2euSui//qDqi5yAwoSlLcBVLb/aHRP7pf6K+cLlD2vTn2HR+JnvJFs4paDrpw2FztHUBq0hxNLNNOZmL3J9EbMaqpKNqhFk7AyQu5gIupVXYVX+uM++N1gob+vZ0hncdcnqzVx5dgkmBuW+ymqPNbBSYg2ecV6zRda8LXYKusmfsbjKTz35Zd+cFPITUoYZoQehK9ClK55rl/Vi8tvrFIqyfhefR4dZCsKJyluhOtoU5DuUaZVi1xCV9jcNDUrhSCeKxGB1qjzDY5L9D9N8DI0GkETvNssPn+sMnEgMtRjCeOGO6Tu/7lHb5y8Jg2s/7pDxvcuWQlHodD8zlziDme+/NUWEnNywWExKaQQnGlUXiJVxxlO2Y0Y/xGwiihfrqlfxgW4hfENfPhQhgvAravTWMGw2vV6375Ekd5t2sajWSFQksk/j307SSbcnknRDbFjCh/ksT1zKER6BdlfLA1tvDoWQzR3M1WtIIkBQWZ3TNTEEaw4LT0GjsyaT2NUMJDo3Q2Hu2aNDr8zPys0VJAXNRvlCc4U210hXmA2a9FaPlSPEK+6JFj09kqet1pqUnYkFKdw5nGk78r2L5AlnfIKWVrY3HY766WEcFeE0gt0ieibwaK8qfOayBgpnX9+uibBPtnn+2zyezjXs+sWFVpJlWiXVH6VtQAweKZGik1hd7AzJRXBtYCr7DmD+1IQPMaJ1crIZX+bBBfTItP7K1kgzn33O3/QUbiBlhiiG6UATFpjcbOZalktx/g7H4B5Ibdv2GuuZORPAcMe6yIKHvKO3m+/vDwh0ghmb4UCZk+6EafMRxtRD0V94vRGPDqNFIubsM9jLF7Ss0TeAKPPXcGhouLweWzwDffAKEFm2aJo27RnoDpGs6hU5s+KIxAlNLoYjKKxToKyYgTBkxqIeKLyG7HgLnsHlu0EQNbiA6UfbaOHVktvK3f7XAd/l6azZD5pXVZPLyLyM0GusF45UazJAx/i6b8kZfM0S4q5UjINYdCdEISOB0s+9Jk4GNRTcj2aHb4z+zpofC63xe95u/z7VbICGFcYxYokfdu7/CISguofXhbi64ifki6PjvYaTkTE0yzdP2EHt3k+kIRDYV45cZpwW3NNRIUnGRcVNSMgxJlw68K8+WEK3LzqhZh8gcpmDcms/KaB+r338LRoLncCkDU9MSXYehEx8fxfV4fnUKrAUULspFwtSRVOwgiIAukBxZzbuCeVPfEVOn8jbMhXlolin36lGsrMBsWsn';
   async function openPanel(code) {
     if (!/^[A-Za-z0-9_-]{43}$/.test(code)) throw Error();
     const key = await crypto.subtle.importKey('raw', bytes(code.replaceAll('-', '+').replaceAll('_', '/') + '='), 'AES-GCM', false, ['decrypt']);
     const data = bytes(panel);
     const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:data.slice(0,12)}, key, data.slice(12));
-    return new TextDecoder().decode(plain);
+    const seed=await crypto.subtle.importKey('raw',bytes(code.replaceAll('-', '+').replaceAll('_','/')+'='),'HKDF',false,['deriveKey']);
+    const enc=new TextEncoder();
+    const vault=await crypto.subtle.deriveKey({
+      name:'HKDF',hash:'SHA-256',salt:enc.encode('bits-hyd-timetable:admin-v1'),
+      info:enc.encode('owner-only github token storage')
+    },seed,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    return {html:new TextDecoder().decode(plain),vault};
   }
   function load(src) {
     return new Promise((resolve, reject) => {
@@ -88,11 +390,11 @@ body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:1
       return;
     }
     field.disabled = true;
-    let html;
+    let html,vault;
     try {
       const opening = openPanel(field.value.trim());
       field.value = '';
-      html = await opening;
+      ({html,vault} = await opening);
     } catch {
       field.disabled = false;
       problem.textContent = 'Incorrect admin code. Copy the full code and try again.';
@@ -113,6 +415,7 @@ body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:1
       await load('./catalog.js');
       await load('./reader.js');
       await load('./app.js?v=9');
+      await startPublisher(vault);
     } catch {
       document.body.textContent = 'The timetable could not load. Refresh this page and try again.';
     }
