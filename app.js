@@ -627,7 +627,7 @@ async function startPlanner(){
   const next=restorePlan(data,catalogue)
   if(!data.catalogue){C=D.C;src='Draft · 405 courses';version=''}
   S=next;shared=true;openingShare=false;hist=[];msg=[]
-  f='Selected';layout=phone.matches?'grid':((data.flags&4)?'agenda':'grid')
+  f='Selected';layout=Math.min(screen.width,screen.height)<=600?'grid':((data.flags&4)?'agenda':'grid')
   setTheme(!!(data.flags&8))
   showSharedBar()
   choosePane('week',false);draw()
