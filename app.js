@@ -892,6 +892,71 @@ function h4Merge(kind,rows){
 
 // The course lookup is deliberately separate from the planner, exports and saved plan.
 let active='', kind='reviews', box=null, originButton=null
+// This optional local helper runs only on the official review form and the
+// public planner. It never reads review results or authentication data.
+function startReviewLookup(){
+  if(location.origin==='https://mallikarjuna379.github.io'){
+    if(location.pathname==='/bits-hyd-timetable/'||location.pathname==='/bits-hyd-timetable/index.html'){
+      document.documentElement.dataset.reviewHelper='1'
+    }
+    return
+  }
+  if(location.origin!=='https://h4u.app'||location.pathname!=='/courses/reviews')return
+  const match=/^#bits-hyd-review=([A-Z]{1,10})-([A-Z]\d{3}[A-Z]?)$/.exec(location.hash)
+  if(!match)return
+  const code=match[1]+' '+match[2]
+  const exact=new RegExp('^'+match[1]+'\\s*'+match[2]+'(?:\\s|$)','i')
+  const deadline=Date.now()+20000
+  let input,chosen,manual=false
+  const stop=e=>{if(e.isTrusted)manual=true}
+  document.addEventListener('pointerdown',stop,true)
+  document.addEventListener('keydown',stop,true)
+  const done=()=>{
+    document.removeEventListener('pointerdown',stop,true)
+    document.removeEventListener('keydown',stop,true)
+  }
+  const visible=el=>el&&el.getClientRects().length&&!el.disabled
+  const next=()=>setTimeout(step,200)
+  function step(){
+    if(manual||Date.now()>deadline||location.hash!==match[0]||location.pathname!=='/courses/reviews')return done()
+    const field=document.querySelector('input[placeholder="Search by Course..."]')
+    if(!visible(field))return next()
+    if(!input){
+      if(field.value)return done()
+      input=field
+      input.focus()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,code)
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+      return next()
+    }
+    if(field!==input)return done()
+    if(!chosen){
+      if(field.value!==code)return done()
+      const options=Array.from(field.parentElement.querySelectorAll('li button')).filter(b=>visible(b)&&exact.test(b.textContent.trim()))
+      if(!options.length)return next()
+      if(options.length!==1)return done()
+      chosen=options[0].textContent.trim()
+      options[0].click()
+      return next()
+    }
+    if(field.value.trim().toLowerCase()!==chosen.toLowerCase())return next()
+    const fetchButton=Array.from(document.querySelectorAll('button')).find(b=>visible(b)&&b.textContent.trim()==='Fetch Reviews')
+    if(!fetchButton)return next()
+    done()
+    fetchButton.click()
+  }
+  setTimeout(step,450)
+}
+async function downloadReviewHelper(){
+  const manifest={manifest_version:3,name:'BITS Hyderabad Review Helper',version:'1.0.0',description:'Selects a course and clicks Fetch Reviews on Handouts4U from the BITS Hyderabad planner.',content_scripts:[{
+    matches:['https://mallikarjuna379.github.io/bits-hyd-timetable/*','https://h4u.app/courses/reviews*'],
+    js:['select-course.js'],run_at:'document_idle'
+  }]}
+  const zip=await packPNGs([{name:'manifest.json',blob:new Blob([JSON.stringify(manifest,null,2)])},{name:'select-course.js',blob:new Blob(['('+startReviewLookup.toString()+')();'])}])
+  saveFile('BITS-Review-Helper.zip',zip)
+}
+function reviewHelperReady(){return document.documentElement.dataset.reviewHelper==='1'}
+
 const instructions={
   reviews:'Sign in on H4U, paste the code in the course search and select the course. Choose Fetch Reviews.',
   handouts:'Paste the code in H4U search and choose Filter Handouts. Use View to open a document.',
@@ -934,12 +999,25 @@ function h4Create(){
     <div id="h4Actions">
       <p id="h4Instructions"></p>
       <a id="h4Open" class="button" target="_blank" rel="noopener noreferrer"><span></span>${arrow}</a>
+      <details id="h4Setup" style="margin-top:14px;font-size:14px;color:var(--mu)">
+        <summary style="color:var(--ac);font-weight:650">Set up one-click reviews on desktop</summary>
+        <p style="margin:10px 0">The optional helper selects the course and clicks Fetch Reviews on H4U. It runs on this planner and the H4U reviews page. It does not collect your reviews or login details.</p>
+        <button type="button" id="h4Download">Download review helper (.zip)</button>
+        <ol style="padding-left:22px;line-height:1.6">
+          <li>Extract the ZIP into a folder.</li>
+          <li>In Chrome or Edge, open Manage extensions. Enable Developer mode, select Load unpacked and choose the extracted folder.</li>
+          <li>Sign in on H4U and refresh this planner. Select a course and open Reviews.</li>
+        </ol>
+        <p>Without the helper, paste the copied code on H4U, select the course and choose Fetch Reviews.</p>
+      </details>
+      <details id="h4Extra" style="margin-top:14px;font-size:14px;color:var(--mu)">
+      <summary style="font-weight:600">Import saved results</summary>
       <label id="h4Label" for="h4Paste">Bring results into this tab</label>
       <p id="h4Help"></p>
       <input id="h4File" type="file" accept=".html,.htm,.txt,image/png,image/jpeg,image/webp" hidden>
       <button type="button" id="h4Select">${h4Svg('M4 17v3h16v-3M12 15V3m-5 5 5-5 5 5')} Choose saved page or screenshot</button>
       <textarea id="h4Paste" rows="2" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" maxlength="1800000"></textarea>
-      <button type="button" id="h4Read" hidden>Extract results</button>
+      <button type="button" id="h4Read" hidden>Extract results</button></details>
     </div>
     <div id="h4Message" role="status" aria-live="polite"></div>
   </div>
@@ -965,7 +1043,9 @@ function h4Create(){
     for(const item of h4Data.get(itemKey())?.values()||[])if(item.image)URL.revokeObjectURL(item.image)
     h4Data.delete(itemKey());h4Show();setMessage('Cleared '+h4Tabs[kind].toLowerCase()+' for '+active+'.')
   }
+  $('h4Download').onclick=()=>downloadReviewHelper().catch(()=>setMessage('Could not prepare the helper ZIP.',true))
   $('h4Open').onclick=e=>{
+    if(kind==='reviews'&&reviewHelperReady())return
     // Open the real H4U origin so that its own sign-in stays in control.
     const id=itemKey(),code=active
     const report=ok=>{if(box.open&&id===itemKey())setMessage(ok?'Course code copied. Paste it in the H4U search box.':'Search for '+code+' on Handouts4U.')}
@@ -993,6 +1073,7 @@ function h4Create(){
     const data=e.clipboardData||e.dataTransfer
     if(!data)return
     e.preventDefault()
+    if(!$('h4Extra').open)$('h4Extra').open=true
     if(data.files?.length)return h4File(data.files[0])
     h4Accept(data.getData('text/html'),data.getData('text/plain')||data.getData('text/uri-list'))
   }
@@ -1062,9 +1143,14 @@ function h4Show(){
     t.setAttribute('aria-pressed',String(k===kind))
     t.classList.toggle('hasData',h4Data.has(k+'/'+active))
   }
-  $('h4Open').href='https://h4u.app/courses/'+kind
-  $('h4Open').querySelector('span').textContent='Copy '+active+' & open '+label.toLowerCase()
-  $('h4Instructions').textContent=instructions[kind]
+  const auto=kind==='reviews'&&reviewHelperReady()
+  $('h4Open').href='https://h4u.app/courses/'+kind+(auto?'#bits-hyd-review='+active.replace(' ','-'):'')
+  $('h4Open').querySelector('span').textContent=auto?'Open '+active+' reviews':'Copy '+active+' & open '+label.toLowerCase()
+  $('h4Instructions').textContent=auto?'The helper will select '+active+' and fetch reviews on H4U. Sign in first.':kind==='reviews'?'Paste the copied code on H4U, select the course and choose Fetch Reviews.':instructions[kind]
+  $('h4Extra').open=false
+  $('h4Setup').open=false
+  $('h4Setup').hidden=kind!=='reviews'||auto
+  box.querySelector('.h4foot').hidden=!rows.length
   $('h4Paste').value=''
   const linkMode=kind==='handouts'||kind==='resources'
   $('h4Help').textContent='Choose a screenshot or saved HTML page with the results for '+active+'.'
