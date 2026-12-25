@@ -98,7 +98,7 @@ function choosePane(next,scroll=true){
  for(const button of $('panes').children)button.setAttribute('aria-pressed',button.dataset.pane===next);
  if(scroll&&phone.matches)$('panes').scrollIntoView({block:'start'})
 }
-choosePane('courses',false);
+choosePane(phone.matches?'week':'courses',false);
 function meetingList(picks=S.pick){
  const out=[];
  for(const [k,n] of Object.entries(picks)){
@@ -116,7 +116,7 @@ function meetingList(picks=S.pick){
 const hour=x=>((x+6)%12+1)+(x<5?' AM':' PM'),periods=x=>'H'+x.a+(x.b>x.a?'–H'+x.b:'');
 function agenda(){
  const classes=meetingList(),noTime=S.sel.filter(c=>!classes.some(x=>x.c===c));
- const view=layout||(phone.matches?'agenda':'grid');
+ const view=layout||('grid');
  $('weekView').dataset.view=view;$('main').dataset.view=view;
  for(const b of $('layouts').children)b.setAttribute('aria-pressed',b.dataset.layout===view);
  $('weekCount').textContent=S.sel.length;
@@ -627,7 +627,7 @@ async function startPlanner(){
   const next=restorePlan(data,catalogue)
   if(!data.catalogue){C=D.C;src='Draft · 405 courses';version=''}
   S=next;shared=true;openingShare=false;hist=[];msg=[]
-  f='Selected';layout=(data.flags&4)?'agenda':'grid'
+  f='Selected';layout=phone.matches?'grid':((data.flags&4)?'agenda':'grid')
   setTheme(!!(data.flags&8))
   showSharedBar()
   choosePane('week',false);draw()
