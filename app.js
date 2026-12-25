@@ -31,7 +31,7 @@ function isMechanicalDual(){
  return degrees.some(x=>x.startsWith('M.Sc.'))&&degrees.some(x=>/^B\.E\. Mechanical(?: |$)/.test(x))
 }
 function excludedCore(c){return c==='ME F320'&&isMechanicalDual()}
-function list(){
+function list(){const limit=matchMedia('(max-width: 860px)').matches?10:50;
  const all=Object.keys(C),core=cores()
  if(!fitCache){
   const whyMap=Object.create(null)
@@ -52,7 +52,7 @@ function list(){
  }
  $('count').textContent=matches.length
  matches.sort((a,b)=>rank(a)-rank(b))
- $('list').innerHTML=matches.slice(0,50).map(c=>{
+ $('list').innerHTML=matches.slice(0,limit).map(c=>{
   const selected=S.sel.includes(c),r=selected?'':whyMap[c],kind=cat(c),color=selected?hue(c):({CDC:251,DEL:185,HUEL:324,Open:211,Optional:211}[kind]||240)
   const ins=Object.values(C[c].s)[0]?.i||'',units=S.units[c]??C[c].u
   const unitsText=units==null?'Units TBA':units+' units'
@@ -71,7 +71,7 @@ function list(){
    </details>
    <button data-${selected?'del':'add'}="${c}" ${r?'disabled title="'+escapeAttr(r)+'"':''}>${selected?'Remove':r?'Blocked':'+ Add'}</button>
   </article>`
- }).join('')+(matches.length>50?`<p class="mu">${matches.length-50} more courses. Refine your search.</p>`:matches.length?'':'<p class="mu">No courses match. Try another code or filter.</p>')
+ }).join('')+(matches.length>limit?`<p class="mu">${matches.length-limit} more courses. Refine your search.</p>`:matches.length?'':'<p class="mu">No courses match. Try another code or filter.</p>')
 }
 
 
