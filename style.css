@@ -413,3 +413,66 @@ summary{padding:16px 0;cursor:pointer;color:var(--ac)}
  .shareWays svg{width:26px;height:26px}
 }
 @media print{#sharedBar{display:none}}
+
+/* Scoped course details. Collapsed cards and the week stay the same size. */
+.card details .h4trigger{width:calc(100% - 22px);margin-top:12px;min-height:39px;padding:8px 5px;font-size:14px;font-weight:660;color:#096458;border:1px solid #91d7c7;background:linear-gradient(113deg,#dcfaf2,#e4f8fe)}
+.dark .card details .h4trigger{color:#9bfae7;background:linear-gradient(108deg,#103b40,#19304b);border-color:#29605c}
+.card details .h4trigger:hover{border-color:#18b69d}
+#h4Dialog{--jade:#08635a;--mint:#dcfaf2;--paper:#fff;position:fixed;inset:0;margin:auto;border-radius:22px;max-width:calc(100vw - 22px);width:575px;padding:0;max-height:min(90dvh,830px);background:var(--paper);overflow:hidden;text-align:left}
+.dark #h4Dialog{--jade:#87f2de;--mint:#123a3c;--paper:#13192f}
+#h4Dialog[open]{display:flex;flex-direction:column}
+#h4Dialog .h4head{position:relative;flex:none;padding:20px 23px 14px;background:radial-gradient(ellipse at 0 0,var(--mint),transparent 65%),linear-gradient(155deg,var(--soft),var(--paper) 87%);border-bottom:1px solid var(--ln)}
+.h4brand,.h4foot,.h4foot span,.h4brand i{display:flex;gap:8px;align-items:center}
+.h4brand{color:var(--jade);font-size:15px;padding-right:40px}
+.h4brand i{justify-content:center;width:32px;height:32px;border-radius:10px;color:white;background:linear-gradient(140deg,#16aa95,#07625c);box-shadow:0 3px 8px #04655a23}
+#h4code{border-radius:8px;background:var(--paper);padding:4px 8px;font-size:13px;font-weight:700;letter-spacing:.015em;border:1px solid var(--ln);color:var(--fg);user-select:all}
+#h4Close{position:absolute;right:16px;top:16px;width:38px;height:38px;padding:0;background:var(--paper)}
+#h4Course{font-size:clamp(20px,3vw,25px);margin-top:14px}
+#h4Staff{margin-top:5px;color:var(--mu);font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#h4Nav{display:grid;grid-template-columns:1fr 1.1fr 1fr 1.14fr;gap:3px;margin-top:16px;padding:4px;background:var(--tint);border-radius:12px}
+#h4Nav button{border:1px solid transparent;border-radius:9px;padding:9px 0;position:relative;color:var(--mu);font-size:14px;line-height:1.2;background:transparent}
+#h4Nav button:hover{color:var(--jade)}
+#h4Nav [aria-pressed=true]{box-shadow:0 1px 5px #15203912;border-color:var(--ln);background:var(--paper);color:var(--jade)}
+#h4Nav .hasData:after{content:"";position:absolute;top:3px;right:3px;background:#16bb98;border-radius:50%;width:5px;height:5px}
+.h4body{padding:18px 23px;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;min-height:0}
+#h4Instructions{font-size:15px;line-height:1.5;margin-bottom:12px}
+#h4Open{min-height:43px;padding:9px 8px;color:white;border:0;background:linear-gradient(112deg,#077969,#0e6874 52%,#3451a2)}
+#h4Open:hover{filter:brightness(1.1)}
+#h4Label{display:block;font-size:14px;font-weight:660;margin:17px 0 6px}
+#h4Help{margin-bottom:9px;font-size:14px;color:var(--mu)}
+#h4Select{width:100%;font-size:14px;min-height:42px;color:var(--jade);background:var(--mint);border-color:transparent;margin:0 0 8px}
+#h4Select:hover{border-color:var(--jade)}
+.h4shot{display:block;max-width:100%;margin:10px auto 0;border-radius:7px}
+#h4Paste{resize:vertical;width:100%;border:1px dashed var(--mu);padding:12px;font:inherit;font-size:15px;line-height:1.45;display:block;background:var(--tint);color:var(--fg);border-radius:12px;min-height:58px;max-height:180px}
+#h4Paste::placeholder{color:var(--mu);opacity:1}
+#h4Read{margin:9px 0 0;color:var(--jade);background:var(--mint)}
+#h4Message:not(:empty){font-size:14px;margin-top:10px;color:var(--jade)}
+#h4Message.h4warning:not(:empty){color:var(--bad)}
+.h4foot{border-top:1px solid var(--ln);padding:12px 23px;justify-content:space-between;flex:none;flex-wrap:wrap;font-size:13px;color:var(--mu)}
+.h4foot svg{width:15px;height:15px}
+#h4Clear{font:inherit;font-weight:650;padding:4px 7px}
+#h4Results:not(:empty){margin-bottom:18px}
+.h4count,.h4term{font-size:14px;color:var(--jade);font-weight:670}
+.h4entry{background:var(--tint);border:1px solid var(--ln);padding:14px;border-radius:13px;margin-top:10px}
+.h4entry h3{font-size:17px;margin:0;line-height:1.34;letter-spacing:-.018em}
+.h4entry p{font-size:15px;white-space:pre-wrap;margin-top:6px;line-height:1.5}
+.h4entry p.h4sub{font-size:13px;color:var(--mu)}
+.h4link{display:block;margin-top:8px;color:var(--jade);font-weight:650;font-size:15px;text-underline-offset:3px}
+.h4table{overflow-x:auto;margin:10px 0;scrollbar-width:thin}
+.h4table table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.h4table td,.h4table th{padding:6px 8px;white-space:nowrap;border:1px solid var(--ln);text-align:center}
+.h4table th{background:var(--mint);color:var(--jade)}
+@media(max-width:520px){
+ #h4Dialog{max-height:94dvh;border-radius:18px}
+ #h4Dialog .h4head{padding:15px 13px 10px}
+ #h4Close{top:12px;right:12px}
+ #h4Nav{margin-top:12px}
+ #h4Nav button{font-size:clamp(12px,3.4vw,14px);min-height:39px}
+ #h4Paste{font-size:16px}
+ .h4body{padding:14px}
+ .h4foot{padding:10px 14px}
+ .h4brand{gap:6px}
+ #h4Open{font-size:14px}
+}
+@media(max-height:530px){#h4Dialog[open]{display:block;overflow:auto}.h4body{overflow:visible}#h4Dialog .h4head{padding-block:10px}#h4Staff{display:none}#h4Course{font-size:18px;margin-top:8px}#h4Nav{margin-top:10px}}
+@media print{#h4Dialog,.card details .h4trigger{display:none!important}}
