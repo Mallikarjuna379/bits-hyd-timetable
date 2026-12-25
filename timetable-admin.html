@@ -5,7 +5,7 @@
 <meta name="description" content="Build a weekly timetable for BITS Hyderabad, check class and exam clashes and save your schedule.">
 <meta name="theme-color" content="#4335ce">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=8">
-<script>try{document.documentElement.classList.toggle('dark',(localStorage.slotTheme|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch{}</script></head><body>
+<script>try{document.documentElement.classList.toggle('dark',(localStorage.slotTheme|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch{}</script><style>body.locked > :not(#adminGate){display:none!important}#adminGate{max-width:420px;margin:12vh auto;padding:28px;border:1px solid #8885;border-radius:16px}#adminGate input{width:100%;box-sizing:border-box;padding:12px;margin:12px 0}#adminGate button{padding:12px 20px}#adminGate[hidden]{display:none!important}</style></head><body class="locked"><section id="adminGate"><h1>Slotwise Admin</h1><p>Enter your secret code to continue.</p><form id="gateForm"><label for="gateCode">Secret code</label><input id="gateCode" type="password" required autocomplete="off"><button type="submit">Unlock</button><p id="gateError" role="status"></p></form><a href="./">Return to public timetable</a></section>
 <nav><img class="campus" src="campus.jpg" width="1400" height="350" fetchpriority="high" alt=""><div class="brand"><img src="mark.svg" alt="" width="36" height="36"><div><h1>BITS Hyderabad <span class="brandEnd">Timetable Maker</span></h1><div class="subtitle"><span>Sem II · 2026–27</span><span id="ttl" aria-live="polite">Draft · 405 courses</span></div></div></div>
 <div class="actions"><button id="admin" type="button">Manage timetable</button><button id="share" aria-label="Share timetable" title="Share timetable"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></svg> <span>Share</span></button><button id="mode" aria-label="Switch theme" title="Switch theme"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg></button></div></nav>
 <div class="setup"><label>First degree<select id="ms"></select></label><label>Second degree<select id="bs"></select></label><label>Year<select id="ys" aria-label="Year"></select></label><button id="load" class="on"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6"/></svg> Load core courses</button></div>
@@ -37,5 +37,16 @@
 
 
 <dialog id="editor"><div class="title"><h2>Timetable administration</h2><button type="button" onclick="this.closest('dialog').close()">Close</button></div><p>Choose the official timetable PDF to preview changes. Publishing requires your authenticated GitHub account.</p><input id="pdf" type="file" accept="application/pdf,.pdf" hidden><button id="up" type="button">Choose timetable PDF</button><p id="check" role="status"></p><div id="publish" hidden><button id="copyPDF" type="button">Download timetable.pdf</button> <a href="https://github.com/Mallikarjuna379/bits-hyd-timetable/upload/main" target="_blank" rel="noopener">Publish through GitHub</a><p>Upload the downloaded timetable.pdf to the repository root and commit the change. The public planner will detect the updated PDF.</p></div></dialog>
-<script src="catalog.js"></script><script src="reader.js"></script><script src="app.js?v=8"></script>
+<script>
+document.getElementById('gateForm').addEventListener('submit',async function(e){
+ e.preventDefault();
+ const input=document.getElementById('gateCode'),error=document.getElementById('gateError');
+ if(input.value!=='SW-846291'){error.textContent='Incorrect secret code.';input.value='';input.focus();return;}
+ input.value='';this.querySelector('button').disabled=true;
+ try{
+ document.body.classList.remove('locked');document.getElementById('adminGate').hidden=true;
+ for(const src of ['catalog.js','reader.js','app.js?v=8'])await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.body.append(script);});
+ }catch{document.body.classList.add('locked');document.getElementById('adminGate').hidden=false;error.textContent='Unable to load admin tools. Refresh and try again.';}
+});
+</script>
 </body></html>
