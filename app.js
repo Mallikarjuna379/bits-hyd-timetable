@@ -790,173 +790,9 @@ document.addEventListener('visibilitychange',()=>{if(Date.now()-lastCheck>20000)
 
 
 ;(()=>{
-// Extract only what the student deliberately pastes. No site credentials or
-// third-party APIs. Untrusted markup stays inside an inert template.
+// Handouts4U links copy only the selected course code.
 const h4Tabs = { reviews:'Reviews', handouts:'Handouts', grading:'Grading', resources:'Resources' }
-const h4Data = new Map()
-const h4Max = 1800000
-const h4Key = c => c.toUpperCase().replace(/[\s.-]/g,'')
-function h4Url(raw) {
-  if(!raw || raw.length>2048 || !/^https:\/\//i.test(raw))return ''
-  try{
-    const u=new URL(raw)
-    if(u.protocol!=='https:'||u.username||u.password||!u.hostname.includes('.')||u.hostname==='localhost')return ''
-    if(/(^|\.)h4u\.app$/i.test(u.hostname))return ''
-    return u.href
-  }catch{return ''}
-}
-function h4Text(html,plain) {
-  if(!html || html.length>14000000) return plain
-  const temp=document.createElement('template')
-  temp.innerHTML=html
-  const out=[]
-  let count=0
-  function walk(n,depth){
-    if(depth>64||++count>155000)throw Error('Copy a smaller group of results.')
-    if(n.nodeType===3){out.push(n.data.replace(/\s+/g,' '));return}
-    if(n.nodeType!==1&&n.nodeType!==11)return
-    const tag=n.tagName
-    if(/^(SCRIPT|STYLE|SVG|IFRAME|OBJECT|TEMPLATE|NOSCRIPT|INPUT|TEXTAREA|NAV|FOOTER|HEADER|FORM|SELECT|CANVAS)$/i.test(tag))return
-    const block=/^(DIV|PRE|P|H[1-6]|ARTICLE|LI|BR|SECTION|TR|TABLE|HR|BLOCKQUOTE|SUMMARY)$/.test(tag)
-    if(block)out.push('\n')
-    if(tag==='TD'||tag==='TH')out.push('\t')
-    for(const ch of n.childNodes)walk(ch,depth+1)
-    if(tag==='A'){
-      const url=h4Url(n.getAttribute('href'))
-      if(url)out.push(' '+url+' ')
-    }
-    if(block)out.push('\n')
-  }
-  walk(temp.content,0)
-  const text=out.join('').replace(/ *\t */g,'\t').replace(/ *\n[\s\n]*/g,'\n').trim()
-  return text||plain
-}
-function h4Parse(text,kind,active,catalogue) {
-  if(text.length>h4Max)throw Error('Copy a smaller group of results.')
-  const codes=new Map(Object.keys(catalogue).map(c=>[h4Key(c),c]))
-  const lines=text.replace(/\r\n?/g,'\n').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'')
-    .replace(/\u00a0/g,' ').replace(/(Course Name\s*:)\s*\n/gi,'$1 ')
-    .replace(/\s+by\s*\n\s*Professor\s*:/gi,' by Professor:').replace(/[-–—]\s*\n\s*Prof\./gi,'- Prof.')
-    .split('\n').map(t=>t.replace(/ +/g,' ').trim()).filter(Boolean)
-  const rows=[]
-  const ref=/^(?:Course(?:\s+Name)?\s*:\s*)?([A-Z]{1,10}[ .-]*[A-Z][ .-]*\d{3}[A-Z]?)\b/i
-  const isLinkTab=kind==='resources'||kind==='handouts'
-  const onlyUrl=lines.length===1&&/^https:\/\/\S+$/i.test(lines[0])&&h4Url(lines[0])
-  if(onlyUrl&&isLinkTab)return [{course:active,headline:h4Tabs[kind]+' · '+active,body:[],links:[onlyUrl],term:''}]
-  let row, term=''
-  function finish(){
-    if(!row)return
-    const {body,links,course,headline}=row
-    if(course && (isLinkTab ? links.length : body.length||links.length)){
-      if(rows.length>=5000)throw Error('Copy a smaller group of results.')
-      rows.push(row)
-    }
-    row=null
-  }
-  for(const line of lines){
-    if(line.length>40000)throw Error('Copy a smaller group of results.')
-    if(/^(?:No handouts found for|Made with love by|Made possible by|Your turn to contribute|©\s*handouts)/i.test(line)){finish();continue}
-    if(kind==='grading' && /^(?:(?:19|20)\d{2}.*(?:sem|term)|(?:sem(?:ester)?|summer)\b.*\d{4})/i.test(line)){
-      finish();term=line.replace(/\s*\(\d+ [^)]*\)\s*$/,'').slice(0,85);continue
-    }
-    const match=line.match(ref)
-    const isHeading=match&&(kind!=='reviews'||/^Course(?: Name)?\s*:/i.test(line)||/prof(?:essor)?[.:]|\breviews?\b/i.test(line)||!row)
-    if(isHeading){
-      finish()
-      const course=codes.get(h4Key(match[1]))
-      row={course,headline:line.replace(/^Course(?: Name)?\s*:\s*/i,'').replace(/\s+https?:\/\/.*/i,'').slice(0,350),body:[],links:[],term}
-    }
-    if(!row?.course)continue
-    let content=line.replace(/https?:\/\/[^\s<>"]+/gi,raw=>{
-      const href=h4Url(raw)
-      if(href&&row.links.length<60&&!row.links.includes(href))row.links.push(href)
-      return ''
-    }).trim()
-    if(isHeading||!content||/^(View|Open|Download|Link|Add a Review|Add a Resource|Fetch Reviews)$/i.test(content))continue
-    if(row.body.length<350)row.body.push(content)
-    if(kind==='reviews'&&/^Submitted at\s*:/i.test(content))finish()
-  }
-  finish()
-  return rows
-}
-function h4Merge(kind,rows){
-  for(const r of rows){
-    const k=kind+'/'+r.course
-    if(!h4Data.has(k))h4Data.set(k,new Map())
-    const saved=h4Data.get(k)
-    const id=JSON.stringify([r.headline,r.term,r.body,r.links])
-    if(saved.size<300)saved.set(id,r)
-  }
-}
-
-
-// The course lookup is deliberately separate from the planner, exports and saved plan.
 let active='', kind='reviews', box=null, originButton=null
-// This optional local helper runs only on the official review form and the
-// public planner. It never reads review results or authentication data.
-function startReviewLookup(){
-  if(location.origin==='https://mallikarjuna379.github.io'){
-    if(location.pathname==='/bits-hyd-timetable/'||location.pathname==='/bits-hyd-timetable/index.html'){
-      document.documentElement.dataset.reviewHelper='1'
-    }
-    return
-  }
-  if(location.origin!=='https://h4u.app'||location.pathname!=='/courses/reviews')return
-  const match=/^#bits-hyd-review=([A-Z]{1,10})-([A-Z]\d{3}[A-Z]?)$/.exec(location.hash)
-  if(!match)return
-  const code=match[1]+' '+match[2]
-  const exact=new RegExp('^'+match[1]+'\\s*'+match[2]+'(?:\\s|$)','i')
-  const deadline=Date.now()+20000
-  let input,chosen,manual=false
-  const stop=e=>{if(e.isTrusted)manual=true}
-  document.addEventListener('pointerdown',stop,true)
-  document.addEventListener('keydown',stop,true)
-  const done=()=>{
-    document.removeEventListener('pointerdown',stop,true)
-    document.removeEventListener('keydown',stop,true)
-  }
-  const visible=el=>el&&el.getClientRects().length&&!el.disabled
-  const next=()=>setTimeout(step,200)
-  function step(){
-    if(manual||Date.now()>deadline||location.hash!==match[0]||location.pathname!=='/courses/reviews')return done()
-    const field=document.querySelector('input[placeholder="Search by Course..."]')
-    if(!visible(field))return next()
-    if(!input){
-      if(field.value)return done()
-      input=field
-      input.focus()
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,code)
-      input.dispatchEvent(new Event('input',{bubbles:true}))
-      return next()
-    }
-    if(field!==input)return done()
-    if(!chosen){
-      if(field.value!==code)return done()
-      const options=Array.from(field.parentElement.querySelectorAll('li button')).filter(b=>visible(b)&&exact.test(b.textContent.trim()))
-      if(!options.length)return next()
-      if(options.length!==1)return done()
-      chosen=options[0].textContent.trim()
-      options[0].click()
-      return next()
-    }
-    if(field.value.trim().toLowerCase()!==chosen.toLowerCase())return next()
-    const fetchButton=Array.from(document.querySelectorAll('button')).find(b=>visible(b)&&b.textContent.trim()==='Fetch Reviews')
-    if(!fetchButton)return next()
-    done()
-    fetchButton.click()
-  }
-  setTimeout(step,450)
-}
-async function downloadReviewHelper(){
-  const manifest={manifest_version:3,name:'BITS Hyderabad Review Helper',version:'1.0.0',description:'Selects a course and clicks Fetch Reviews on Handouts4U from the BITS Hyderabad planner.',content_scripts:[{
-    matches:['https://mallikarjuna379.github.io/bits-hyd-timetable/*','https://h4u.app/courses/reviews*'],
-    js:['select-course.js'],run_at:'document_idle'
-  }]}
-  const zip=await packPNGs([{name:'manifest.json',blob:new Blob([JSON.stringify(manifest,null,2)])},{name:'select-course.js',blob:new Blob(['('+startReviewLookup.toString()+')();'])}])
-  saveFile('BITS-Review-Helper.zip',zip)
-}
-function reviewHelperReady(){return document.documentElement.dataset.reviewHelper==='1'}
-
 const instructions={
   reviews:'Sign in on H4U, paste the code in the course search and select the course. Choose Fetch Reviews.',
   handouts:'Paste the code in H4U search and choose Filter Handouts. Use View to open a document.',
@@ -967,21 +803,13 @@ const h4Svg=path=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'
 const closeIcon=h4Svg('M6 6l12 12M6 18 18 6')
 const arrow=h4Svg('M6 18 18 6M7 6h11v11')
 const book=h4Svg('M12 6c-3-2-7-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1Zm0 0v14M5 9h4m-4 4h4m6-4h4m-4 4h4')
-const lockIcon=h4Svg('M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3')
 const itemKey=()=>kind+'/'+active
-function h4Node(parent,tag,cls,text){
-  const el=document.createElement(tag)
-  if(cls)el.className=cls
-  if(text)el.textContent=text
-  parent.append(el)
-  return el
-}
-function setMessage(message,bad=false){
+function setMessage(message){
   $('h4Message').textContent=message
-  $('h4Message').classList.toggle('h4warning',bad)
 }
 function h4Create(){
-  box=h4Node(document.body,'dialog')
+  box=document.createElement('dialog')
+  document.body.append(box)
   box.id='h4Dialog'
   box.setAttribute('aria-labelledby','h4Course')
   box.innerHTML=`
@@ -995,34 +823,12 @@ function h4Create(){
     </div>
   </div>
   <div class="h4body" id="h4Body">
-    <div id="h4Results"></div>
     <div id="h4Actions">
       <p id="h4Instructions"></p>
       <a id="h4Open" class="button" target="_blank" rel="noopener noreferrer"><span></span>${arrow}</a>
-      <details id="h4Setup" style="margin-top:14px;font-size:14px;color:var(--mu)">
-        <summary style="color:var(--ac);font-weight:650">Set up one-click reviews on desktop</summary>
-        <p style="margin:10px 0">The optional helper selects the course and clicks Fetch Reviews on H4U. It runs on this planner and the H4U reviews page. It does not collect your reviews or login details.</p>
-        <button type="button" id="h4Download">Download review helper (.zip)</button>
-        <ol style="padding-left:22px;line-height:1.6">
-          <li>Extract the ZIP into a folder.</li>
-          <li>In Chrome or Edge, open Manage extensions. Enable Developer mode, select Load unpacked and choose the extracted folder.</li>
-          <li>Sign in on H4U and refresh this planner. Select a course and open Reviews.</li>
-        </ol>
-        <p>Without the helper, paste the copied code on H4U, select the course and choose Fetch Reviews.</p>
-      </details>
-      <details id="h4Extra" style="margin-top:14px;font-size:14px;color:var(--mu)">
-      <summary style="font-weight:600">Import saved results</summary>
-      <label id="h4Label" for="h4Paste">Bring results into this tab</label>
-      <p id="h4Help"></p>
-      <input id="h4File" type="file" accept=".html,.htm,.txt,image/png,image/jpeg,image/webp" hidden>
-      <button type="button" id="h4Select">${h4Svg('M4 17v3h16v-3M12 15V3m-5 5 5-5 5 5')} Choose saved page or screenshot</button>
-      <textarea id="h4Paste" rows="2" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" maxlength="1800000"></textarea>
-      <button type="button" id="h4Read" hidden>Extract results</button></details>
     </div>
     <div id="h4Message" role="status" aria-live="polite"></div>
-  </div>
-  <div class="h4foot"><span>${lockIcon}Only in this tab. Refresh to clear.</span><button id="h4Clear" type="button" hidden>Clear results</button></div>`
-  box.addEventListener('change',e=>e.stopPropagation())
+  </div>`
   box.addEventListener('click',e=>{
     e.stopPropagation()
     const t=e.target.closest('[data-topic]')
@@ -1034,18 +840,10 @@ function h4Create(){
   })
   box.addEventListener('close',()=>{
     if(box.open)return
-    $('h4Paste').value=''
-    $('h4Results').replaceChildren()
     if(originButton?.isConnected)originButton.focus({preventScroll:true})
   })
   $('h4Close').onclick=()=>box.close()
-  $('h4Clear').onclick=()=>{
-    for(const item of h4Data.get(itemKey())?.values()||[])if(item.image)URL.revokeObjectURL(item.image)
-    h4Data.delete(itemKey());h4Show();setMessage('Cleared '+h4Tabs[kind].toLowerCase()+' for '+active+'.')
-  }
-  $('h4Download').onclick=()=>downloadReviewHelper().catch(()=>setMessage('Could not prepare the helper ZIP.',true))
   $('h4Open').onclick=e=>{
-    if(kind==='reviews'&&reviewHelperReady())return
     // Open the real H4U origin so that its own sign-in stays in control.
     const id=itemKey(),code=active
     const report=ok=>{if(box.open&&id===itemKey())setMessage(ok?'Course code copied. Paste it in the H4U search box.':'Search for '+code+' on Handouts4U.')}
@@ -1060,136 +858,15 @@ function h4Create(){
       e.preventDefault()
     }
   }
-  const input=$('h4Paste')
-  $('h4Select').onclick=()=>$('h4File').click()
-  $('h4File').onchange=e=>{
-    const file=e.target.files[0]
-    e.target.value=''
-    if(file)h4File(file)
-  }
-  input.oninput=()=>{$('h4Read').hidden=!input.value.trim()}
-  $('h4Read').onclick=()=>h4Accept('',input.value)
-  function receive(e){
-    const data=e.clipboardData||e.dataTransfer
-    if(!data)return
-    e.preventDefault()
-    if(!$('h4Extra').open)$('h4Extra').open=true
-    if(data.files?.length)return h4File(data.files[0])
-    h4Accept(data.getData('text/html'),data.getData('text/plain')||data.getData('text/uri-list'))
-  }
-  box.addEventListener('paste',receive)
-  input.ondragover=e=>e.preventDefault()
-  input.ondrop=receive
-}
-async function h4File(file){
-  const id=itemKey(),stillHere=()=>box.open&&itemKey()===id
-  try{
-    if(file.size>14000000)throw Error()
-    if(/^image\/(?:jpeg|png|webp)$/.test(file.type)){
-      const url=URL.createObjectURL(file)
-      const img=new Image()
-      img.src=url
-      try{await img.decode()}catch{URL.revokeObjectURL(url);throw Error()}
-      if(!stillHere()){URL.revokeObjectURL(url);return}
-      const rows=h4Data.get(id)||new Map()
-      if(rows.size>=30){URL.revokeObjectURL(url);throw Error()}
-      rows.set(url,{image:url,headline:active+' · Screenshot',body:[],links:[]})
-      h4Data.set(id,rows)
-      h4Show()
-      setMessage('Screenshot added to '+active+'.')
-      return
-    }
-    if(!/\.(?:html?|txt)$/i.test(file.name))throw Error()
-    const text=await file.text()
-    if(stillHere()){
-      if(/\.txt$/i.test(file.name))h4Accept('',text)
-      else h4Accept(text,'')
-    }
-  }catch{if(stillHere())setMessage('Use a saved HTML page, TXT file or screenshot under 14 MB.',true)}
-}
-function h4Accept(html,plain){
-  try{
-    const text=h4Text(html,plain)
-    if(/^https?:\/\/(?:www\.)?h4u\.app(?:[/?#]|$)/i.test(text.trim())&&!text.trim().includes('\n')){
-      setMessage('H4U copied its page address. Choose a saved page or screenshot instead.',true)
-      return
-    }
-    let rows=h4Parse(text,kind,active,C)
-    if(!rows.length&&plain&&text!==plain)rows=h4Parse(plain,kind,active,C)
-    if(!rows.length){
-      const link=kind==='resources'||kind==='handouts'
-      setMessage(link?'Copy the rows with their links or paste a single HTTPS link.':'Copy the '+h4Tabs[kind].toLowerCase()+' with the course code and professor heading.',true)
-    }else{
-      const courses=new Set(rows.map(r=>r.course))
-      if(!courses.has(active)){
-        setMessage('The pasted results have no match for '+active+'. Check the course code on H4U.',true)
-      }else{
-        h4Merge(kind,rows)
-        h4Show()
-        setMessage(courses.size>1?'Matched '+courses.size+' courses. Open any of them to view its results.':'Imported for '+active+'.')
-        $('h4Paste').blur()
-        $('h4Body').scrollTop=0
-        return
-      }
-    }
-  }catch{setMessage('Could not read that selection. Try a smaller group of results with the course heading.',true)}
-  $('h4Message').scrollIntoView({block:'nearest'})
 }
 function h4Show(){
-  const rows=Array.from(h4Data.get(itemKey())?.values()||[])
-  const label=h4Tabs[kind]
-  for(const t of $('h4Nav').children){
-    const k=t.dataset.topic
-    t.setAttribute('aria-pressed',String(k===kind))
-    t.classList.toggle('hasData',h4Data.has(k+'/'+active))
+  for(const tab of $('h4Nav').children){
+    tab.setAttribute('aria-pressed',String(tab.dataset.topic===kind))
   }
-  const auto=kind==='reviews'&&reviewHelperReady()
-  $('h4Open').href='https://h4u.app/courses/'+kind+(auto?'#bits-hyd-review='+active.replace(' ','-'):'')
-  $('h4Open').querySelector('span').textContent=auto?'Open '+active+' reviews':'Copy '+active+' & open '+label.toLowerCase()
-  $('h4Instructions').textContent=auto?'The helper will select '+active+' and fetch reviews on H4U. Sign in first.':kind==='reviews'?'Paste the copied code on H4U, select the course and choose Fetch Reviews.':instructions[kind]
-  $('h4Extra').open=false
-  $('h4Setup').open=false
-  $('h4Setup').hidden=kind!=='reviews'||auto
-  box.querySelector('.h4foot').hidden=!rows.length
-  $('h4Paste').value=''
-  const linkMode=kind==='handouts'||kind==='resources'
-  $('h4Help').textContent='Choose a screenshot or saved HTML page with the results for '+active+'.'
-  $('h4Paste').placeholder=linkMode?'Or paste a document link here':'Or paste '+label.toLowerCase()+' with the course code'
-  $('h4Read').hidden=true
-  $('h4Clear').hidden=!rows.length
+  $('h4Open').href='https://h4u.app/courses/'+kind
+  $('h4Open').querySelector('span').textContent='Copy '+active+' & open '+h4Tabs[kind].toLowerCase()
+  $('h4Instructions').textContent=instructions[kind]
   setMessage('')
-  const area=$('h4Results')
-  area.replaceChildren()
-  if(rows.length){
-    h4Node(area,'div','h4count',label+' · '+rows.length+' imported')
-    for(const row of rows){
-      const card=h4Node(area,'article','h4entry')
-      if(row.term)h4Node(card,'div','h4term',row.term)
-      const professor=row.headline.match(/(?:by\s+Professor\s*:|[-–—]\s*Prof\.?)\s*(.+)$/i)
-      h4Node(card,'h3','',professor?'Prof. '+professor[1]:row.headline)
-      if(row.image){
-        const img=h4Node(card,'img','h4shot')
-        img.alt=active+' '+label+' screenshot'
-        img.src=row.image
-      }
-      let table
-      for(const line of row.body){
-        if(kind==='grading'&&line.includes('\t')){
-          if(!table)table=h4Node(h4Node(card,'div','h4table'),'table')
-          const tr=h4Node(table,'tr')
-          for(const part of line.split('\t'))h4Node(tr,table.rows.length===1?'th':'td','',part)
-        }else{
-          table=null
-          h4Node(card,'p',/^Submitted at/i.test(line)?'h4sub':'',line)
-        }
-      }
-      row.links.forEach((href,i)=>{
-        const title=(kind==='handouts'?'View handout':'Open link')+(row.links.length>1?' '+(i+1):'')+' · '+new URL(href).hostname
-        const a=h4Node(card,'a','h4link',title)
-        a.href=href;a.target='_blank';a.rel='noopener noreferrer nofollow'
-      })
-    }
-  }
   $('h4Body').scrollTop=0
 }
 $('list').addEventListener('click',e=>{
@@ -1201,7 +878,7 @@ $('list').addEventListener('click',e=>{
   if(!box)h4Create()
   originButton=target
   active=c
-  kind=Object.keys(h4Tabs).find(k=>h4Data.has(k+'/'+c))||'reviews'
+  kind='reviews'
   $('h4code').textContent=c
   $('h4Course').textContent=displayTitle(c)
   const sec=S.pick[c+'|L'],instructor=sec&&C[c].s[sec]?.i
