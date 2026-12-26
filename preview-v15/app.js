@@ -32,7 +32,14 @@ function isMechanicalDual(){
  return degrees.some(x=>x.startsWith('M.Sc.'))&&degrees.some(x=>/^B\.E\. Mechanical(?: |$)/.test(x))
 }
 function excludedCore(c){return c==='ME F320'&&isMechanicalDual()}
-let listLimit=0
+let listLimit=0,lastResults=null
+const normalise=s=>s.toLowerCase().replace(/[\s.\-]/g,'').replace(/isation/g,'ization')
+const searchIndex=new WeakMap()
+function searchKey(c){
+ const course=C[c]
+ if(!searchIndex.has(course))searchIndex.set(course,normalise(c+' '+course.t))
+ return searchIndex.get(course)
+}
 const batchSize=()=>phone.matches?20:50
 function list(more=false){
  if(more)listLimit+=batchSize()
@@ -44,20 +51,28 @@ function list(more=false){
   fitCache={signature,catalogue:C,whyMap,fits:all.filter(c=>!S.sel.includes(c)&&!(whyMap[c]=why(c)))}
  }
  const {fits,whyMap}=fitCache
- $('chips').innerHTML=['All','Fits','CDC','DEL','HUEL','Selected'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}" class="${f===x?'on':''}">${x==='Fits'?'Fits '+fits.length:x}</button>`).join('')
- const norm=s=>s.toLowerCase().replace(/[\s.\-]/g,'').replace(/isation/g,'ization')
- const query=norm(q)
+ const controls=['All','Fits','CDC','DEL','HUEL','Selected'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}" class="${f===x?'on':''}">${x==='Fits'?'Fits '+fits.length:x}</button>`).join('')
+ if($('chips')._markup!==controls){$('chips').innerHTML=controls;$('chips')._markup=controls}
+ const query=normalise(q)
  const pool=f==='Fits'?fits:f==='Selected'?S.sel:f==='All'?all:all.filter(c=>cat(c)===f)
- const matches=pool.filter(c=>norm(c+' '+C[c].t).includes(query))
+ const matches=pool.filter(c=>searchKey(c).includes(query))
  function rank(c){
-  if(query&&norm(c)===query)return 0
+  if(query&&normalise(c)===query)return 0
   if(S.sel.includes(c))return 1
   if(core.includes(c))return 2
   if(cat(c)==='CDC')return 3
   return whyMap[c]?5:4
  }
  $('count').textContent=matches.length
- matches.sort((a,b)=>rank(a)-rank(b))
+ // Keep courses in place while the student changes sections or adds a course.
+ const group=JSON.stringify([S.m,S.b,S.y,q,f])
+ const order=lastResults?.catalogue===C&&lastResults.group===group?lastResults.order:null
+ if(order&&f!=='Selected'&&f!=='Fits')matches.sort((a,b)=>order.get(a)-order.get(b))
+ else{
+  const scores=new Map(matches.map(c=>[c,rank(c)]))
+  matches.sort((a,b)=>scores.get(a)-scores.get(b))
+  lastResults={catalogue:C,group,order:new Map(matches.map((c,i)=>[c,i]))}
+ }
  // Retain existing cards, including their expanded state and keyboard focus.
  const node=$('list'), old=new Map([...node.querySelectorAll('article')].map(a=>[a.dataset.c,a]))
  const focused=document.activeElement, focusedCard=focused?.closest('article')?.dataset.c
@@ -112,6 +127,7 @@ function list(more=false){
  if(anchor&&prevY!=null&&!more){
   const card=[...node.children].find(a=>a.dataset.c===focusedCard)
   if(card){
+   if(focused?.matches('button[data-add],button[data-del]'))card.querySelector('button[data-add],button[data-del]')?.focus({preventScroll:true})
    if(activeKey)[...card.querySelectorAll('select')].find(el=>el.dataset.l===activeKey)?.focus({preventScroll:true})
    const delta=card.getBoundingClientRect().top-prevY
    if(delta&&Math.abs(delta)<innerHeight*0.5)window.scrollBy(0,delta)
@@ -186,7 +202,9 @@ function choosePane(next,scroll=true){
  for(const b of $('panes').querySelectorAll('[data-pane]'))b.setAttribute('aria-pressed',b.dataset.pane===pane)
  if(scroll&&phone.matches){
   const offset=next==='courses'?listOffset:0
-  window.scrollTo(0,Math.max(0,window.scrollY+app.getBoundingClientRect().top+offset-6))
+  const target=window.scrollY+app.getBoundingClientRect().top+offset-6
+  const available=document.documentElement.scrollHeight-innerHeight
+  window.scrollTo(0,next==='week'&&target>available+6?0:Math.max(0,target))
  }
 }
 choosePane(S.sel.length?'week':'courses',false)
@@ -591,11 +609,12 @@ function displayTitle(c){
  return C[c].t.split(' ').map(w=>/^(AI|CAD|CAM|CS|DNA|EE|EEE|IC|II|III|IV|IT|V|VI|VII|VLSI|DSP|RF|IP|ML|IOT|CNC|CMOS|MEMS|SQL|NMR)$/.test(w)?w:
  w.toLowerCase().replace(/(^|[-/(])[a-z]/g,v=>v.toUpperCase())).join(' ')
 }
-function grid(ghost){
+function grid(){
  const meetings=meetingList(),rows=weekHours(meetings),g=$('g')
  g.classList.toggle('withStaff',!!S.prof)
  g.style.setProperty('--rows',rows.length)
  // Reserve extra space for occupied hours without changing the grid on hover.
+ g.style.setProperty('--landscapeHours',rows.map(h=>meetings.some(x=>x.a<=h&&x.b>=h)?'86px':'44px').join(' '))
  const tracks=rows.map(h=>meetings.length&&!meetings.some(x=>x.a<=h&&x.b>=h)
   ?'minmax(min(19px,7%),.41fr)':'minmax(0,1fr)')
  g.style.setProperty('--hours',tracks.join(' '))
@@ -618,11 +637,14 @@ function grid(ghost){
   </button>`
  }
  for(const x of meetings)html+=tile(x)+dropButton(x,'grid-column:'+(x.d+2)+';grid-row:'+(rows.indexOf(x.a)+2))
- if(ghost){
-  const p=solve([...S.sel,ghost])
-  if(p)for(const x of meetingList(p))if(x.c===ghost)html+=tile(x,true)
- }
  g.innerHTML=html
+ // The grid remains interactive. Only preview tiles change on desktop hover.
+ g.preview=code=>{
+  for(const hint of g.querySelectorAll('.ghost'))hint.remove()
+  if(!code||S.sel.includes(code)||fitCache?.whyMap[code])return
+  const p=solve([...S.sel,code])
+  if(p)g.insertAdjacentHTML('beforeend',meetingList(p).filter(x=>x.c===code).map(x=>tile(x,true)).join(''))
+ }
 }
 function escapeAttr(s){return s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function showRegistered(){
@@ -660,7 +682,18 @@ function main(){
 
 
 const opt=(a,v)=>a.map(x=>`<option value="${x}" ${x==v?'selected':''}>${x||'None'}</option>`).join('');
-function draw(){save();updateDegree();const n=Object.keys(P);const na=(a,v)=>opt(a,v).replace('>None<','>None<');$('ms').innerHTML=na(['',...n],S.m);$('bs').innerHTML=na(['',...n.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b);$('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<');list();main();$('ttl').textContent=src}
+function draw(){
+ save()
+ updateDegree()
+ if(!$('ms').options.length){
+  const names=Object.keys(P)
+  $('ms').innerHTML=opt(['',...names],S.m)
+  $('bs').innerHTML=opt(['',...names.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b)
+  $('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<')
+ }
+ $('ms').value=S.m;$('bs').value=S.b;$('ys').value=S.y
+ list();main();$('ttl').textContent=src
+}
 function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>${S.lock[k]==='__removed__'?'Section removed. Choose another section, or close to leave it removed.':'Choose a section to pin it to your week.'}</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${escapeAttr(describeSection(s))} · ${escapeAttr(s.i||'Instructor to be announced')}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-drop="${k}">Remove this section</button><button data-drop-course="${c}">Remove this course</button><button data-x=1>Close</button>`;$('dlg').showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
 if(t.id==='loadMore')return list(true)
@@ -671,8 +704,12 @@ if(t.id==='ex')return showExams(!S.sel.length);
 if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
 if(d.pane){choosePane(d.pane);if(t.classList.contains('jump'))$('q').focus();return}
-if(d.layout){layout=d.layout;agenda();return}
-if(d.f){f=d.f;listOffset=listLimit=0;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];const c=d.drop.split('|')[0],groups=Object.values(types(c));if(groups.length===1&&groups[0].length===1){remove(c);if($('dlg').open)$('dlg').close();draw();return}S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
+if(d.layout){
+ layout=d.layout;agenda()
+ if(phone.matches&&layout==='grid')choosePane('week')
+ return
+}
+if(d.f){lastResults=null;f=d.f;listOffset=listLimit=0;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];const c=d.drop.split('|')[0],groups=Object.values(types(c));if(groups.length===1&&groups[0].length===1){remove(c);if($('dlg').open)$('dlg').close();draw();return}S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
 if(!['load','undo','clr'].includes(t.id)&&!d.add&&!d.del&&!d.pin)return;
 if(t.id=='undo'){const h=hist.pop();if(h)S=JSON.parse(h);msg=[]}
 else{snap();msg=[];
@@ -680,14 +717,14 @@ if(d.add){const reason=add(d.add);if(reason)msg.push(reason);else if(phone.match
 else if(d.pin){const[c,ty,n]=d.pin.split('|'),k=c+'|'+ty,l={...S.lock};if(n)l[k]=n;else delete l[k];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}$('dlg').close()}
 else if(t.id=='clr'){S.sel=[];S.pick={};S.lock={};S.units={}}
 else if(t.id=='load'){q='';f='All';$('q').value='';S.sel=[];S.pick={};S.lock={};for(const c of cores()){const r=add(c);if(r)msg.push(`${c} not added: ${r}`)}}}
-if(t.id==='load'){foldedDegree=!!S.sel.length;listOffset=listLimit=dayIndex=0;layout=''}
-if(!S.sel.length)foldedDegree=false
+if(t.id==='load'){lastResults=null;foldedDegree=!!S.sel.length;listOffset=listLimit=dayIndex=0;layout=''}
+if(!S.sel.length){foldedDegree=false;lastResults=null}
 draw();if(t.id==='load'&&phone.matches&&S.sel.length)choosePane('week')});
 document.addEventListener('change',e=>{if(e.target.id=='pdf'||e.target.closest('#sendPlan'))return;const t=e.target,key={bs:'b',ms:'m',ys:'y'}[t.id];if(t.id=='q')return;snap();msg=[];
-if(t.id=='prof')S.prof=t.checked;else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)note('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
+if(t.id=='prof'){S.prof=t.checked;save();main();$('prof').focus({preventScroll:true});return}else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)note('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
 document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value.toLowerCase().trim();listOffset=listLimit=0;list();firstCourse()}});
-document.addEventListener('mouseover',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid(S.sel.includes(c.dataset.c)?null:c.dataset.c)});
-document.addEventListener('mouseout',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid()});
+document.addEventListener('mouseover',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))$('g').preview(c.dataset.c)});
+document.addEventListener('mouseout',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))$('g').preview(null)});
 
 // Each browser keeps its own plan. Only the course catalogue is shared.
 function reconcile(next,label,updated=false){
@@ -955,7 +992,7 @@ function resizeWeek(){
 }
 function queueWeekSize(){if(!frame)frame=requestAnimationFrame(resizeWeek)}
 function firstCourse(){
- if(phone.matches&&planner.getBoundingClientRect().top>=0)return
+ if(phone.matches&&document.activeElement===$('q')&&planner.getBoundingClientRect().top>=0)return
  const gap=parseFloat(getComputedStyle(document.body).paddingTop)
  window.scrollTo(0,window.scrollY+planner.getBoundingClientRect().top-gap)
  resizeWeek()
