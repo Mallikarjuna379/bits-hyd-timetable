@@ -483,7 +483,7 @@ function main(){
 
 const opt=(a,v)=>a.map(x=>`<option value="${x}" ${x==v?'selected':''}>${x||'None'}</option>`).join('');
 function draw(){fitCache=null;save();const n=Object.keys(P);const na=(a,v)=>opt(a,v).replace('>None<','>None<');$('ms').innerHTML=na(['',...n],S.m);$('bs').innerHTML=na(['',...n.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b);$('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<');list();main();$('ttl').textContent=src}
-function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>${S.lock[k]==='__removed__'?'Section removed. Choose another section, or close to leave it removed.':'Choose a section to pin it to your week.'}</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-pin="${k}|">Unpin (automatic)</button><button data-drop="${k}">Remove this section</button><button data-drop-course="${c}">Remove this course</button><button data-x=1>Close</button>`;$('dlg').showModal()}
+function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>${S.lock[k]==='__removed__'?'Section removed. Choose another section, or close to leave it removed.':'Choose a section to pin it to your week.'}</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-drop="${k}">Remove this section</button><button data-drop-course="${c}">Remove this course</button><button data-x=1>Close</button>`;$('dlg').showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
 if(t.id==='shareNow')return openShare();if(t.id==='selected')return showRegistered();if(t.id=='dl')return download();
 if(t.id==='ex')return showExams(!S.sel.length);
@@ -491,7 +491,7 @@ if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
 if(d.pane){choosePane(d.pane);if(t.classList.contains('jump'))$('q').focus();return}
 if(d.layout){layout=d.layout;agenda();return}
-if(d.f){f=d.f;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
+if(d.f){f=d.f;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];const c=d.drop.split('|')[0],groups=Object.values(types(c));if(groups.length===1&&groups[0].length===1){remove(c);if($('dlg').open)$('dlg').close();draw();return}S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
 if(!['load','undo','clr'].includes(t.id)&&!d.add&&!d.del&&!d.pin)return;
 if(t.id=='undo'){const h=hist.pop();if(h)S=JSON.parse(h);msg=[]}
 else{snap();msg=[];
