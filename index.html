@@ -4,7 +4,18 @@
 <title>BITS Hyderabad Timetable Maker</title>
 <meta name="description" content="Build a weekly timetable for BITS Hyderabad, check class and exam clashes and save your schedule.">
 <meta name="theme-color" content="#ffdc88">
-<link rel="icon" href="mark.svg?v=10"><link rel="stylesheet" href="style.css?v=15">
+<link rel="icon" href="mark.svg?v=10">
+<script>
+ // Pick once, before changing the viewport. Rotation must not switch planners mid-edit.
+ const classicPhone = matchMedia('(max-width:700px), (max-width:960px) and (max-height:500px) and (orientation:landscape)').matches ||
+   (screen.width > 0 && screen.height > 0 && Math.min(screen.width, screen.height) <= 600)
+ if (classicPhone) document.querySelector('meta[name="viewport"]').content = 'width=1024'
+ const plannerStyle = document.createElement('link')
+ plannerStyle.rel = 'stylesheet'
+ plannerStyle.href = classicPhone ? 'phone-v14.css' : 'style.css?v=15'
+ plannerStyle.setAttribute('blocking','render')
+ document.head.append(plannerStyle)
+</script>
 <script>try{document.documentElement.classList.toggle('dark',(localStorage.slotTheme|| (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark')}catch{}</script><style>
 .byline{justify-self:center;display:flex;align-items:center;gap:8px;width:fit-content;margin:6px auto 10px;padding:7px 14px 7px 10px;border:1px solid var(--edge);border-radius:14px;background:var(--card);box-shadow:var(--shadow);color:var(--mu);font-size:14px;font-weight:550}
 .byline strong{color:var(--gold);font-weight:740}
@@ -46,7 +57,22 @@
 </dialog>
 
 
-<script src="catalog.js"></script><script src="reader.js"></script><script src="app.js?v=15"></script>
+<script>
+ if (classicPhone) {
+   document.body.removeAttribute('class')
+   const photo = document.querySelector('nav picture')
+   photo.replaceWith(photo.querySelector('img'))
+   document.getElementById('degreeSummary').remove()
+   document.getElementById('degreeSetup').removeAttribute('id')
+   document.getElementById('panes').outerHTML = '<div id="panes"><button data-pane="courses">Courses</button><button data-pane="week">My week <span id="weekCount">0</span></button></div>'
+   document.getElementById('main').removeAttribute('aria-label')
+ }
+</script>
+<script src="catalog.js"></script><script src="reader.js"></script><script>
+ const plannerCode = document.createElement('script')
+ plannerCode.src = classicPhone ? 'phone-v14.js' : 'app.js?v=15'
+ document.head.append(plannerCode)
+</script>
 <footer class="byline"><img src="mark.svg?v=10" width="21" height="21" alt=""><span>Made by <strong>Mallikarjuna</strong></span></footer>
 <script data-goatcounter="https://slotwise-bits-hyd.goatcounter.com/count"
  data-goatcounter-settings='{"path":"/bits-hyd-timetable","no_session":true,"no_events":true}'
