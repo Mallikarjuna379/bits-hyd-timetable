@@ -491,7 +491,7 @@ if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
 if(d.pane){choosePane(d.pane);if(t.classList.contains('jump'))$('q').focus();return}
 if(d.layout){layout=d.layout;agenda();return}
-if(d.f){f=d.f;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];const c=d.drop.split('|')[0],groups=Object.values(types(c));if(groups.length===1&&groups[0].length===1){remove(c);if($('dig').open)$('dig').close();draw();return}S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
+if(d.f){f=d.f;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];const c=d.drop.split('|')[0],groups=Object.values(types(c));if(groups.length===1&&groups[0].length===1){remove(c);if($('dlg').open)$('dlg').close();draw();return}S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
 if(!['load','undo','clr'].includes(t.id)&&!d.add&&!d.del&&!d.pin)return;
 if(t.id=='undo'){const h=hist.pop();if(h)S=JSON.parse(h);msg=[]}
 else{snap();msg=[];
