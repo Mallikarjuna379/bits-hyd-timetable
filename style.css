@@ -525,3 +525,253 @@ nav #admin{background:#ffda70;color:var(--ink)}
  nav:has(#admin) #admin{flex:1;font-size:14px;gap:6px}
 }
 @media(max-width:335px){nav h1{font-size:16px}nav .brand img{width:28px;height:28px}}
+
+/* Responsive planner. Keep the admin shell independent of public navigation. */
+:root{--btn:linear-gradient(115deg,#ffe497,#ffd166 38%,#ff9843);--paper:#fff9f0;--safe:env(safe-area-inset-bottom,0px)}
+:root.dark{--paper:#181526;--card:#181526fa;--tint:#262137;--gold:#ffd166;--ac:#d4bdff;--ln:#433851}
+nav picture{display:contents}
+#degreeSummary{display:none}
+.planner h1,.planner h2,.planner h3{font-family:"Segoe UI Variable Display","Avenir Next",system-ui,sans-serif}
+.planner :is(button,summary,select,.button){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.planner :is(button,summary,select,input,.button):focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.tail{padding:6px 0 10px;text-align:center}
+.tail button{background:var(--glow);color:var(--gold);border-color:var(--edge);width:100%;min-height:46px}
+.faculty{font-size:14px;color:var(--mu);margin:10px 0 0}
+.faculty>div{padding:6px 0;border-top:1px solid var(--ln);color:var(--fg);line-height:1.35}
+.faculty small{display:block;font-size:13px;color:var(--mu);margin-top:3px}
+.sectionChoices label{margin-block:9px}
+.card .courseCode{flex-wrap:wrap;row-gap:2px}
+.card .tag{color:hsl(var(--h) 60% 33%);background:hsl(var(--h) 60% 50% / .1)}
+.dark .card .tag{color:hsl(var(--h) 92% 83%);background:hsl(var(--h) 86% 68% / .15)}
+.card.no>button{background:var(--red);color:var(--bad);box-shadow:inset 0 0 0 1px #ff647c52}
+.card.sel>button{background:var(--tint);color:var(--fg)}
+.card.sel summary .courseCode:before{background:#32c997}
+#layouts{flex-shrink:0}
+#layouts #expandGrid{padding:4px;flex:0 0 36px}
+#layouts #expandGrid svg{display:block;width:18px;height:18px}
+#main[data-view=agenda] #expandGrid{display:none}
+.meetingWrap{position:relative}
+.meetingWrap .meeting{padding-right:48px;overflow-wrap:anywhere;text-align:left}
+.dropSection{width:24px;height:24px;min-height:0;padding:4px;border-radius:50%;color:var(--fg);background:var(--card);border-color:var(--ln);z-index:3}
+#g .dropSection{place-self:start end;position:relative;margin:2px}
+#g .b:not(.ghost){padding-right:24px}
+.dropSection svg{width:16px;height:16px}
+.meetingWrap .dropSection{position:absolute;right:5px;top:5px;width:38px;height:38px}
+.missingSections{display:flex;gap:6px;flex-wrap:wrap;padding-block:6px}
+.missingSections button{background:var(--glow);border-color:var(--edge);color:var(--gold);white-space:normal}
+.timetable:has(.missingSections){display:flex;flex-direction:column;overflow:auto}
+#weekView[data-view=agenda] .timetable{display:none}
+.timetable:has(.missingSections) #g{flex:1;min-height:310px}
+.day h3{display:flex;justify-content:space-between;align-items:center}
+.day h3 span{font-size:14px;font-weight:580;letter-spacing:0;color:var(--mu)}
+.emptyWeek{padding:30px 12px;text-align:center;color:var(--mu)}
+.emptyWeek h3{color:var(--fg)}
+.emptyWeek button{margin-top:16px;min-height:46px}
+#dlg.sectionDialog button{white-space:normal;text-align:left;line-height:1.45;min-height:44px}
+#dlg.sectionDialog button[data-drop],#dlg.sectionDialog button[data-drop-course]{color:var(--bad);background:var(--red)}
+@media(prefers-reduced-motion:no-preference){
+ .planner button:enabled:active{transform:scale(.975)}
+ .planner button,.planner aside,.planner .setup,.planner #main{transition:background-color .16s,color .14s,transform .1s}
+ .planner details[open]>:not(summary),.planner dialog[open],.planner .dayContent,.planner #weekView[data-view=agenda] #agenda{animation:rise-in .16s ease-out}
+ @keyframes rise-in{from{opacity:.35;transform:translateY(4px)}}
+ @supports (transition-behavior:allow-discrete) and (interpolate-size:allow-keywords){
+  .planner .card details{interpolate-size:allow-keywords}
+  .planner .card details::details-content{block-size:0;overflow:clip;transition:block-size .16s ease,content-visibility .16s allow-discrete}
+  .planner .card details[open]::details-content{block-size:auto}
+  .planner dialog{transition:opacity .14s,display .14s allow-discrete,overlay .14s allow-discrete}
+  .planner dialog:not([open]){opacity:0}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .planner *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+@media(min-width:861px) and (max-width:1210px){
+ .planner #main .options{gap:5px;flex-wrap:wrap}
+ .planner .filters{gap:8px}
+ .planner #layouts button{padding-inline:7px}
+}
+@media(min-width:701px) and (max-width:860px) and (min-height:501px){
+ .planner #panes{display:none}
+ .planner #app[data-pane]{display:grid;grid-template-columns:minmax(258px,35%) minmax(0,1fr);gap:10px;align-items:start}
+ .planner #app[data-pane] aside{display:block}
+ .planner #app[data-pane] #main{display:flex;position:sticky;top:10px;align-self:start;max-height:calc(100dvh - 20px);padding:10px}
+ .planner .weekhead,.planner .options{gap:8px;flex-wrap:wrap}
+ .planner .weekTitle,.planner .weekhead .actions,.planner #layouts{width:100%;justify-content:space-between}
+ .planner .weekhead button{padding-inline:8px;font-size:14px;min-height:44px}
+ .planner #dl span,.planner #undo span{display:none}
+ .planner .filters{gap:6px;font-size:13px}
+ .planner .finder{position:sticky;top:0;z-index:6;background:var(--paper);border-radius:18px 18px 0 0;padding:10px}
+ .planner .courseCode{gap:4px;padding-right:74px}
+ .planner #list{padding:6px}
+ .planner .card details summary{padding-inline:8px}
+ .planner .card>button{right:5px;padding-inline:7px}
+ .planner .card .courseName{font-size:15px}
+ .planner #weekView{display:flex;flex-direction:column}
+ .planner #weekView[data-view=agenda] #agenda{overflow:auto}
+ .planner .timetable{max-height:calc(100dvh - 252px - var(--inset,0px))}
+ .planner .timetable,.planner #agenda{min-height:180px}
+ .planner .setup{grid-template-columns:1fr 1fr .54fr auto;gap:7px;padding:10px}
+ .planner .setup #load{font-size:14px}
+}
+@media(max-width:860px),(max-width:960px) and (max-height:500px) and (orientation:landscape){
+ .planner input:not([type=checkbox]),.planner select,.planner .filters select,.planner #q,.planner .card select{font-size:16px}
+ .planner :is(#load,#q,#chips button,#ex,nav button,#layouts button,.weekhead button,#dlg button,#sendPlan button,.card>button,.h4trigger,select,.filters label,.missingSections button){min-height:44px}
+ .planner #layouts #expandGrid{flex-basis:44px}
+ .planner #weekView .timetable{overflow:auto;container-type:normal;overscroll-behavior-x:contain;isolation:isolate}
+ .planner #g{height:auto;min-width:1004px;grid-template-columns:62px repeat(6,minmax(157px,1fr));grid-template-rows:44px repeat(var(--rows),94px)}
+ .planner #g :is(.timeLabel,.weekday,.hour){position:sticky;z-index:4}
+ .planner #g :is(.timeLabel,.weekday){top:0}
+ .planner #g :is(.timeLabel,.hour){left:0}
+ .planner #g .timeLabel{z-index:5}
+ .planner #g .b:not(.ghost){padding:0}
+ .planner #weekView .timetable:has(.missingSections) #g{flex:none}
+ .planner #g .dropSection{display:none}
+ .planner #g .b .subject{font-size:15px;-webkit-line-clamp:3;line-height:1.13}
+ .planner #g .blockText{padding:4px 6px;gap:4px}
+ .planner #g .classInfo,.planner #g .instructor{display:flex;font-size:13px}
+ .planner #g .instructor{display:block}
+ .planner .meetingWrap .dropSection{width:44px;height:44px}
+ .planner .meetingWrap .meeting{padding-right:53px}
+ .planner .card details summary{padding:8px 10px}
+ .planner .card .courseCode{gap:5px;min-height:35px;padding-right:76px}
+ .planner .card>button{top:5px;right:6px;padding:4px 8px;min-width:70px;font-size:14px}
+ .planner .card .courseName{font-size:16px;margin-top:3px;line-height:1.24}
+ .planner .courseCode .u{display:inline;font-size:13px}
+ .planner .courseCode .tag{padding:3px 6px;font-size:12px}
+ .planner #list .card{margin-bottom:6px}
+ .planner #chips button{padding:4px;line-height:1.1}
+ .planner #list{padding:7px}
+ .planner #dlg,.planner #sendPlan,.planner #h4Dialog{max-height:92dvh;max-width:96vw}
+}
+
+@media(max-width:700px),(max-width:960px) and (max-height:500px) and (orientation:landscape){
+ html{scroll-padding-bottom:calc(86px + var(--safe))}
+ body.planner{display:block;min-height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(78px + var(--safe)) max(8px,env(safe-area-inset-left))}
+ .planner nav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;min-height:0;border-radius:17px;padding:12px;margin-bottom:9px}
+ .planner .brand,.planner .brand>div{display:contents}
+ .planner nav .brand img{display:block;grid-area:1/1;width:38px;height:38px}
+ .planner nav h1{grid-area:1/2;font-size:clamp(16px,4.65vw,22px);letter-spacing:-.04em}
+ .planner nav .brandEnd{display:block}
+ .planner nav .actions{grid-area:1/3;gap:4px;margin:0}
+ .planner nav .actions button{width:44px;padding:7px}
+ .planner nav .actions button span{display:none}
+ .planner .subtitle{grid-area:2/1/3/-1;gap:2px 7px;flex-wrap:wrap;font-size:clamp(12px,3.45vw,14px);margin:0}
+ .planner .subtitle span:first-child{letter-spacing:0}
+ .planner #ttl{gap:7px}
+ .planner .setup{border-radius:16px;gap:8px;align-items:end;padding:11px;margin-bottom:9px}
+ .planner .setup label{font-size:13px}
+ .planner.foldedDegree #degreeSetup{display:none}
+ .planner.foldedDegree #degreeSummary{display:flex;background:var(--paper);width:100%;justify-content:space-between;min-height:48px;padding:8px 12px;margin-bottom:9px;font-size:13px;text-align:left;line-height:1.35;box-shadow:var(--shadow)}
+ #degreeSummary b{white-space:nowrap;color:var(--gold);font-size:14px}
+ .planner #panes{display:grid;position:fixed;inset:auto 0 0;z-index:10;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:var(--paper);padding:5px max(6px,env(safe-area-inset-right)) calc(5px + var(--safe)) max(6px,env(safe-area-inset-left));border-radius:18px 18px 0 0;border:1px solid var(--edge);box-shadow:0 -4px 18px #28162921;margin:0 auto}
+ .planner #panes button{min-height:54px;flex-direction:column;gap:3px;padding:4px 1px;font-size:clamp(12px,3.4vw,14px);letter-spacing:-.02em;line-height:1.2;font-weight:650;border-radius:13px}
+ .planner #panes svg{width:21px;height:21px}
+ .planner #panes [aria-pressed=true]{background:var(--btn);color:var(--ink)}
+ .planner #weekCount{display:inline-block;background:#421b2821;font-size:12px;color:inherit;padding:2px 5px;border-radius:15px}
+ .planner #notice{bottom:calc(72px + var(--safe));z-index:11;pointer-events:none}
+ .planner #app{display:block;min-height:0}
+ .planner #app[data-pane=week] aside,.planner #app[data-pane=courses] #main{display:none}
+ .planner #app aside{border-radius:16px}
+ .planner #app[data-pane=courses] aside{min-height:calc(100dvh - 140px - var(--safe))}
+ .planner .finder{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 9px;padding:8px;position:sticky;top:0;z-index:6;background:var(--paper);border-radius:16px 16px 0 0;box-shadow:0 4px 8px #381a400a}
+ .planner .finder .search{grid-area:1/1/2/-1;margin:0}
+ .planner .finder #ex{grid-area:2/1;margin:0;padding:4px;font-size:14px}
+ .planner .finder .title{grid-area:2/2;flex-direction:row-reverse;gap:4px;padding-right:5px}
+ .planner .finder h2,.planner .finder #count{font-size:14px;font-weight:640;letter-spacing:-.015em}
+ .planner .finder #count{background:none;padding:0}
+ .planner #chips{grid-area:3/1/4/-1;gap:5px}
+ .planner .card,.planner .card :is(summary,select,button){scroll-margin-top:217px}
+ .planner .sectionChoices,.planner .card .h4trigger{scroll-margin-bottom:76px}
+ .planner #main{border-radius:16px;height:auto;position:relative;top:auto;padding:10px;gap:8px}
+ .planner .weekhead,.planner .options{flex-wrap:wrap;gap:7px}
+ .planner .weekhead .actions{display:flex;gap:6px;width:100%}
+ .planner .weekhead .actions button{flex:1;min-height:44px}
+ .planner #dl{display:none}
+ .planner .weekTitle{width:100%;justify-content:space-between}
+ .planner #undo span{display:inline}
+ .planner .filters{display:grid;grid-template-columns:auto auto auto;width:100%;gap:5px;justify-content:space-between;font-size:13px}
+ .planner .filters label{gap:5px}
+ .planner .filters label:first-child{display:grid;gap:0;line-height:1.12;font-size:12px}
+ .planner #free{padding:3px 4px;max-width:116px}
+ .planner #layouts{width:100%}
+ .planner #layouts button{padding:6px;gap:5px;white-space:nowrap}
+ .planner #weekView{flex:auto}
+ .planner #weekView .timetable{height:clamp(240px,calc(100dvh - 335px - var(--safe)),980px)}
+ .planner #weekView[data-view=agenda] #agenda{overflow:visible;touch-action:pan-y pinch-zoom;min-height:35dvh;padding:0}
+ .dayTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;position:sticky;top:0;padding:4px 0;background:var(--paper);z-index:5;border-radius:10px}
+ .dayTabs button{padding:5px 0;min-height:44px;font-size:14px;background:var(--tint);border:none}
+ .dayTabs button[aria-pressed=true]{background:var(--btn);color:var(--ink)}
+ .planner .day{gap:8px;margin-top:7px}
+ .planner .meeting{grid-template-columns:58px minmax(0,1fr);padding:13px 8px;gap:6px;font-size:16px}
+ .planner .meeting .clock{font-size:15px;white-space:nowrap}
+ .planner .meeting small,.planner .meeting span span{font-size:14px}
+ .planner .break,.planner .freeDay{color:var(--mu);font-size:14px;padding:6px 12px;background:var(--tint);border-radius:11px;text-align:center}
+ .planner .byline{margin-block:14px 4px}
+}
+@media(max-width:355px){
+ .planner nav{padding:10px 8px;column-gap:5px}
+ .planner nav .brand img{width:31px;height:31px}
+ .planner .card .courseCode{padding-right:70px;gap:4px}
+ .planner .courseCode b{font-size:14px}
+ .planner .courseCode .u{font-size:12px}
+ .planner #chips button,.planner .filters,.planner .dayTabs button{font-size:12px}
+ .planner #free{max-width:94px}
+ .planner #layouts button{font-size:13px}
+ .planner .setup #load{font-size:13px;padding-inline:3px}
+ .planner #main{padding:8px}
+ .planner #panes button{font-size:12px}
+ .planner .card .courseName{font-size:15px}
+ .planner #weekCount{padding:1px 3px}
+}
+@media(max-height:500px) and (max-width:960px) and (orientation:landscape){
+ .planner #panes button{flex-direction:row;gap:6px;min-height:44px}
+ .planner #panes{padding-block:3px calc(3px + var(--safe))}
+ .planner nav h1 .brandEnd{display:inline}
+ .planner .setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(90px,.52fr) auto}
+ .planner .setup label:nth-child(-n+2){grid-column:auto}
+ .planner .setup label{display:block}
+ .planner #load{min-height:44px}
+ .planner .finder{grid-template-columns:minmax(0,1fr) auto auto;gap:5px}
+ .planner .finder .search{grid-area:1/1}
+ .planner .finder #ex{grid-area:1/2;width:132px}
+ .planner .finder .title{grid-area:1/3}
+ .planner .finder #chips{grid-area:2/1/3/-1;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .planner .card,.planner .card :is(summary,select,button){scroll-margin-top:116px}
+ .planner .weekhead,.planner .options{flex-wrap:nowrap}
+ .planner .weekhead .weekTitle,.planner .weekhead .actions,.planner .options .filters,.planner .options #layouts{width:auto}
+ .planner .weekhead .actions button{flex:auto}
+ .planner .filters label:first-child{display:flex;gap:5px}
+ .planner .filters{gap:10px}
+ .planner #weekView .timetable{height:max(145px,calc(100dvh - 190px - var(--safe)))}
+ .planner #g{min-width:762px;grid-template-columns:54px repeat(6,minmax(118px,1fr));grid-template-rows:38px var(--landscapeHours)}
+ .planner #g .b .subject{font-size:14px}
+ .planner #g .blockText{padding-inline:4px;gap:2px}
+ .planner #g .classInfo,.planner #g .instructor{font-size:12px}
+ .planner #g.withStaff .b .subject{-webkit-line-clamp:2}
+ .planner #g .weekday{font-size:13px}
+}
+@media(max-height:500px) and (max-width:665px) and (orientation:landscape){
+ .planner .options{flex-wrap:wrap}
+ .planner .weekTitle h2,.planner .finder .title,.planner #undo span{display:none}
+ .planner .setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+body.weekFocus{overflow:hidden}
+.weekFocus #panes,.weekFocus .weekhead,.weekFocus .options .filters,.weekFocus #layouts [data-layout],.weekFocus #alerts{display:none}
+body.weekFocus #app #main{display:flex;position:fixed;inset:0;z-index:50;width:100%;height:100dvh;max-height:none;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,var(--safe)) max(6px,env(safe-area-inset-left));border-radius:0;border:0;gap:6px;background:var(--paper)}
+body.weekFocus #main .options #layouts{width:100%;padding:0 3px;align-items:center;justify-content:space-between;background:none}
+.weekFocus #layouts:before{content:'My week';font-size:19px;font-weight:740;letter-spacing:-.04em}
+body.weekFocus #layouts #expandGrid{background:var(--glow);color:var(--gold);border-color:var(--edge);flex:0 0 auto;min-height:44px;padding:6px 12px}
+.weekFocus #expandGrid:after{content:'Exit full screen'}
+body.weekFocus #main #weekView{flex:1;min-height:0;max-height:none}
+body.weekFocus #main #weekView .timetable{height:100%;max-height:none;min-height:0}
+@media(max-width:700px) and (max-height:685px) and (orientation:portrait){
+ .planner .finder{padding:6px;gap:4px}
+ .planner #chips{gap:4px}
+ .planner #list .card{margin-bottom:4px}
+ .planner .card details summary{padding:6px 8px}
+ .planner .card .courseCode{min-height:31px}
+ .planner .card .courseName{margin-top:4px}
+ .planner .card>button{top:2px}
+ .planner .card .courseName svg{margin-top:4px}
+}
+@media print{.planner #panes,.planner #degreeSummary,#expandGrid,.dropSection{display:none!important}}

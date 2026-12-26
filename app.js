@@ -4,7 +4,8 @@ let S={b:'B.E. Mechanical',m:'M.Sc. Mathematics',y:'4',sel:[],pick:{},lock:{},un
 try{const o=JSON.parse(localStorage[ADMIN?'slotAdmin':'slotPublic']||'null');if(o)Object.assign(S,o)}catch(e){}
 
 const save=()=>{if(shared||openingShare)return;try{localStorage[ADMIN?'slotAdmin':'slotPublic']=JSON.stringify(S)}catch(e){}},snap=()=>hist.push(JSON.stringify(S));
-const U=c=>S.units[c]??C[c].u??0,total=a=>a.reduce((s,c)=>s+ +U(c),0),types=c=>{const g={};for(const n in C[c].s)(g[n.replace(/\d+/,'')]??=[]).push(n);return g};
+const typeCache=new WeakMap()
+const U=c=>S.units[c]??C[c].u??0,total=a=>a.reduce((s,c)=>s+ +U(c),0),types=c=>{if(typeCache.has(C[c]))return typeCache.get(C[c]);const g={};for(const n in C[c].s)(g[n.replace(/\d+/,'')]??=[]).push(n);typeCache.set(C[c],g);return g};
 const meetingCache=new WeakMap();
 function cells(c,n){const section=C[c].s[n];if(!meetingCache.has(section))meetingCache.set(section,[...new Set(section.m.flatMap(([d,h])=>d.flatMap(x=>h.map(y=>x+y))))]);return meetingCache.get(section)}
 const allowed=x=>x.slice(0,-1)!==undefined&&!(S.free&&x.replace(/\d+/,'')==S.free)&&!(S.early&&x.replace(/\D/g,'')=='1');
@@ -31,53 +32,139 @@ function isMechanicalDual(){
  return degrees.some(x=>x.startsWith('M.Sc.'))&&degrees.some(x=>/^B\.E\. Mechanical(?: |$)/.test(x))
 }
 function excludedCore(c){return c==='ME F320'&&isMechanicalDual()}
-function list(){const limit=matchMedia('(max-width: 860px)').matches?10:50;
+let listLimit=0,lastResults=null
+const normalise=s=>s.toLowerCase().replace(/[\s.\-]/g,'').replace(/isation/g,'ization')
+const searchIndex=new WeakMap()
+function searchKey(c){
+ const course=C[c]
+ if(!searchIndex.has(course))searchIndex.set(course,normalise(c+' '+course.t))
+ return searchIndex.get(course)
+}
+const batchSize=()=>phone.matches?20:50
+function list(more=false){
+ if(more)listLimit+=batchSize()
+ const limit=listLimit||=batchSize()
+ const signature=JSON.stringify([S.sel,S.units,S.pick,S.lock,S.free,S.early])
  const all=Object.keys(C),core=cores()
- if(!fitCache){
+ if(!fitCache||fitCache.catalogue!==C||fitCache.signature!==signature){
   const whyMap=Object.create(null)
-  fitCache={whyMap,fits:all.filter(c=>!S.sel.includes(c)&&!(whyMap[c]=why(c)))}
+  fitCache={signature,catalogue:C,whyMap,fits:all.filter(c=>!S.sel.includes(c)&&!(whyMap[c]=why(c)))}
  }
  const {fits,whyMap}=fitCache
- $('chips').innerHTML=['All','Fits','CDC','DEL','HUEL','Selected'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}" class="${f===x?'on':''}">${x==='Fits'?'Fits '+fits.length:x}</button>`).join('')
- const norm=s=>s.toLowerCase().replace(/[\s.\-]/g,'').replace(/isation/g,'ization')
- const query=norm(q)
+ const controls=['All','Fits','CDC','DEL','HUEL','Selected'].map(x=>`<button data-f="${x}" aria-pressed="${f===x}" class="${f===x?'on':''}">${x==='Fits'?'Fits '+fits.length:x}</button>`).join('')
+ if($('chips')._markup!==controls){$('chips').innerHTML=controls;$('chips')._markup=controls}
+ const query=normalise(q)
  const pool=f==='Fits'?fits:f==='Selected'?S.sel:f==='All'?all:all.filter(c=>cat(c)===f)
- const matches=pool.filter(c=>norm(c+' '+C[c].t).includes(query))
+ const matches=pool.filter(c=>searchKey(c).includes(query))
  function rank(c){
-  if(query&&norm(c)===query)return 0
+  if(query&&normalise(c)===query)return 0
   if(S.sel.includes(c))return 1
   if(core.includes(c))return 2
   if(cat(c)==='CDC')return 3
   return whyMap[c]?5:4
  }
  $('count').textContent=matches.length
- matches.sort((a,b)=>rank(a)-rank(b))
- $('list').innerHTML=matches.slice(0,limit).map(c=>{
+ // Keep courses in place while the student changes sections or adds a course.
+ const group=JSON.stringify([S.m,S.b,S.y,q,f])
+ const order=lastResults?.catalogue===C&&lastResults.group===group?lastResults.order:null
+ if(order&&f!=='Selected'&&f!=='Fits')matches.sort((a,b)=>order.get(a)-order.get(b))
+ else{
+  const scores=new Map(matches.map(c=>[c,rank(c)]))
+  matches.sort((a,b)=>scores.get(a)-scores.get(b))
+  lastResults={catalogue:C,group,order:new Map(matches.map((c,i)=>[c,i]))}
+ }
+ // Retain existing cards, including their expanded state and keyboard focus.
+ const node=$('list'), old=new Map([...node.querySelectorAll('article')].map(a=>[a.dataset.c,a]))
+ const focused=document.activeElement, focusedCard=focused?.closest('article')?.dataset.c
+ const activeKey=focused?.dataset.l,anchor=focusedCard&&old.get(focusedCard)
+ const prevY=anchor?.getBoundingClientRect().top
+ node.querySelector('.tail')?.remove()
+ let cursor=node.firstElementChild
+ for(const c of matches.slice(0,limit)){
+  const prev=old.get(c)
+  old.delete(c)
   const selected=S.sel.includes(c),r=selected?'':whyMap[c],kind=cat(c),color=selected?hue(c):({CDC:251,DEL:185,HUEL:324,Open:211,Optional:211}[kind]||240)
-  const ins=Object.values(C[c].s)[0]?.i||'',units=S.units[c]??C[c].u
+  const units=S.units[c]??C[c].u
   const unitsText=units==null?'Units TBA':units+' units'
   const hint=selected?'Choose sections and view exam dates':r?'View the clash and exam dates':'View instructor and exam dates'
-  return `<article style="--h:${color}" class="card ${selected?'sel':r?'no':''}" data-c="${c}">
+  const html=`<article style="--h:${color}" class="card ${selected?'sel':r?'no':''}" data-c="${c}">
    <details>
     <summary title="${hint}">
      <span class="courseCode"><b>${c}</b><span class="tag">${kind}</span><span class="u">${unitsText}</span></span>
      <span class="courseName">${escapeAttr(displayTitle(c))}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
     </summary>
     <div class="stats"><span>${unitsText}</span> <span>Mid ${C[c].mid?.[0]||'—'}</span> <span>End ${C[c].end||'—'}</span></div>
-    ${ins&&!selected?'<div class="teacher">'+escapeAttr(ins)+'</div>':''}
+    <div class="sectionChoices"></div>
     ${r?'<div class="why">'+escapeAttr(r)+'</div>':''}
-    ${selected?chooser(c):''}
     <button class="h4trigger" type="button" data-h4="${escapeAttr(c)}" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6c-3-2-7-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1Zm0 0v14M5.5 9h3m-3 4h3m7-4h3m-3 4h3"/></svg> Extract from Handouts4U</button>
    </details>
    <button data-${selected?'del':'add'}="${c}" ${r?'disabled title="'+escapeAttr(r)+'"':''}>${selected?'Remove':r?'Blocked':'+ Add'}</button>
   </article>`
- }).join('')+(matches.length>limit?`<p class="mu">${matches.length-limit} more courses. Refine your search.</p>`:matches.length?'':'<p class="mu">No courses match. Try another code or filter.</p>')
+  let card=prev
+  if(!prev||prev._markup!==html){
+   const tmp=document.createElement('template')
+   tmp.innerHTML=html
+   card=tmp.content.firstElementChild
+   card._markup=html
+   const detail=card.querySelector('details')
+   detail.addEventListener('toggle',()=>{if(detail.open&&card.isConnected)fillSections(card)})
+   if(prev?.querySelector('details').open)detail.open=true
+   if(prev===cursor)cursor=prev.nextElementSibling
+   prev?.remove()
+  }
+  if(card!==cursor)node.insertBefore(card,cursor)
+  if(card.querySelector('details').open)fillSections(card)
+  cursor=card.nextElementSibling
+ }
+ for(const a of old.values())a.remove()
+ const left=matches.length-limit
+ if(left>0||!matches.length){
+  const tail=document.createElement('div')
+  tail.className='mu tail'
+  tail.innerHTML=left>0?'<button type="button" id="loadMore">Load more · '+left+' remaining</button>':'No courses match. Try another code or filter.'
+  node.append(tail)
+ }
+ if(anchor&&prevY!=null&&!more){
+  const card=[...node.children].find(a=>a.dataset.c===focusedCard)
+  if(card){
+   if(focused?.matches('button[data-add],button[data-del]'))card.querySelector('button[data-add],button[data-del]')?.focus({preventScroll:true})
+   if(activeKey)[...card.querySelectorAll('select')].find(el=>el.dataset.l===activeKey)?.focus({preventScroll:true})
+   const delta=card.getBoundingClientRect().top-prevY
+   if(delta&&Math.abs(delta)<innerHeight*0.5)window.scrollBy(0,delta)
+  }
+ }
 }
-
+function fillSections(card){
+ const c=card.dataset.c,box=card.querySelector('.sectionChoices'),selected=S.sel.includes(c)
+ const version=selected?fitCache.signature:'preview'
+ if(box._version===version&&box._data===C)return
+ box._version=version;box._data=C
+ if(selected){box.innerHTML=chooser(c);return}
+ box.innerHTML=Object.entries(types(c)).map(([k,sections])=>{
+  const kind={L:'Lecture',T:'Tutorial',P:'Practical'}[k]||k
+  return '<div class="faculty"><b>'+escapeAttr(kind)+'</b>'+sections.map(n=>{
+   const x=C[c].s[n]
+   return '<div><b>'+escapeAttr(n)+'</b> · '+escapeAttr(x.i||'Instructor to be announced')+
+    '<small>'+escapeAttr(describeSection(x))+'</small></div>'
+  }).join('')+'</div>'
+ }).join('')
+}
+function describeSection(section){
+ return section.m.map(([ds,hs,room])=>{
+  const times=[...new Set(hs)].sort((a,b)=>a-b)
+  const parts=[]
+  for(let i=0;i<times.length;i++){
+   const start=times[i]
+   while(times[i+1]===times[i]+1)i++
+   parts.push(hour(start)+' – '+hour(times[i]+1))
+  }
+  return [ds.map(day=>full[days.indexOf(day)]?.slice(0,3)||day).join('/'),parts.join(', '),room].filter(Boolean).join(' · ')
+ }).join('; ')||'Time to be announced'
+}
 
 const hue=c=>[248,174,332,28,207,284,140,357,195,78][S.sel.indexOf(c)%10]??225;
 
-function chooser(c){return Object.entries(types(c)).map(([t,a])=>{const k=c+'|'+t,kind={L:'Lecture',T:'Tutorial',P:'Practical'}[t]||t;return`<label>${kind} professor / section<select data-l="${k}"><option value="">Automatic (now ${S.pick[k]||'none'})</option>${a.map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),x=C[c].s[n];return`<option value="${n}" ${S.lock[k]==n?'selected':''} ${ok?'':'disabled'}>${n} · ${x.i} · ${x.m.map(m=>m[0].join('')+' H'+m[1].join(',')).join('; ')}${ok?'':' (clashes)'}</option>`}).join('')}</select></label>`}).join('')}
+function chooser(c){return Object.entries(types(c)).map(([t,a])=>{const k=c+'|'+t,kind={L:'Lecture',T:'Tutorial',P:'Practical'}[t]||t;return`<label>${kind} professor / section<select data-l="${k}"><option value="">Automatic (now ${S.pick[k]||'none'})</option>${S.lock[k]==='__removed__'?'<option selected value="__removed__">Section removed</option>':''}${a.map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),x=C[c].s[n];return`<option value="${n}" ${S.lock[k]==n?'selected':''} ${ok?'':'disabled'}>${n} · ${escapeAttr(x.i||'Instructor to be announced')} · ${escapeAttr(describeSection(x))}${ok?'':' (clashes)'}</option>`}).join('')}</select></label>`}).join('')}
 // Theme, schedule and exam views share the same plan.
 const lightIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>';
 const darkIcon=$('mode').querySelector('svg').outerHTML;
@@ -86,19 +173,72 @@ function setTheme(dark){
  $('mode').innerHTML=(dark?lightIcon:darkIcon)+'<span>'+(dark?'Light':'Dark')+' mode</span>';
  $('mode').title='Switch to '+(dark?'light':'dark')+' mode';
  $('mode').setAttribute('aria-label',$('mode').title);
- document.querySelector('meta[name="theme-color"]').content=dark?'#0f1222':'#f4f6fd';
+ document.querySelector('meta[name="theme-color"]').content=dark?'#181526':'#FFF9F0';
 }
 setTheme(document.documentElement.classList.contains('dark'));
 $('mode').onclick=()=>{const dark=!document.documentElement.classList.contains('dark');setTheme(dark);if(shared||openingShare)return;try{localStorage.slotTheme=dark?'dark':'light'}catch{}};
-const phone=matchMedia('(max-width: 860px)');
-let pane='courses',layout='',fitCache=null;
-function choosePane(next,scroll=true){
- pane=next;
- $('app').dataset.pane=next;
- for(const button of $('panes').children)button.setAttribute('aria-pressed',button.dataset.pane===next);
- if(scroll&&phone.matches)$('panes').scrollIntoView({block:'start'})
+// The public planner and the encrypted admin share the timetable engine.
+const phone = matchMedia(ADMIN ? '(max-width:860px)' : '(max-width:700px), (max-height:500px) and (max-width:960px) and (orientation:landscape)');
+const landscape = matchMedia('(orientation:landscape)');
+let pane='courses', layout='', fitCache=null, dayIndex=0, expandedWeek=false;
+let foldedDegree = !!S.sel.length, listOffset = 0, focusOffset = 0;
+const dayMode=()=>phone.matches && !ADMIN && !expandedWeek;
+const preferredView=()=>expandedWeek ? 'grid' : layout || (dayMode()&&!landscape.matches?'agenda':'grid');
+function updateDegree(){
+ const bar=$('degreeSummary')
+ if(!bar)return
+ $('degreeText').textContent=[S.m,S.b,'Year '+S.y].filter(Boolean).join(' · ')
+ document.body.classList.toggle('foldedDegree',foldedDegree)
 }
-choosePane(phone.matches?'week':'courses',false);
+$('degreeSummary')?.addEventListener('click',()=>{
+ foldedDegree=false;updateDegree();$('ms').focus({preventScroll:true})
+})
+function choosePane(next,scroll=true){
+ const app=$('app')
+ if(scroll&&phone.matches&&pane==='courses'&&next!=='courses')
+  listOffset=Math.max(0,-app.getBoundingClientRect().top)
+ pane=next
+ app.dataset.pane=next
+ for(const b of $('panes').querySelectorAll('[data-pane]'))b.setAttribute('aria-pressed',b.dataset.pane===pane)
+ if(scroll&&phone.matches){
+  const offset=next==='courses'?listOffset:0
+  const target=window.scrollY+app.getBoundingClientRect().top+offset-6
+  const available=document.documentElement.scrollHeight-innerHeight
+  window.scrollTo(0,next==='week'&&target>available+6?0:Math.max(0,target))
+ }
+}
+choosePane(S.sel.length?'week':'courses',false)
+$('mobileEx')?.addEventListener('click',()=>showExams(!S.sel.length))
+$('mobileDl')?.addEventListener('click',()=>{
+ if(!S.sel.length){note('Add a course to download your timetable.');return}
+ download()
+})
+function toggleWeekFocus(on){
+ if(on===expandedWeek)return
+ if(on)focusOffset=window.scrollY
+ expandedWeek=on
+ document.body.classList.toggle('weekFocus',on)
+ for(const node of document.querySelectorAll('nav,.setup,#degreeSummary,#panes,aside,footer,#sharedBar,.weekhead,.options .filters')){
+  node.inert=on
+ }
+ agenda()
+ resizeWeek()
+ if(!on)window.scrollTo(0,focusOffset)
+ $('expandGrid')?.focus({preventScroll:true})
+}
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&expandedWeek&&!document.querySelector('dialog[open]')){event.preventDefault();toggleWeekFocus(false)}
+})
+function missingControls(){
+ const missing=Object.keys(S.lock).filter(k=>S.lock[k]==='__removed__'&&S.sel.includes(k.split('|')[0]))
+ return missing.length?'<div class="missingSections">'+missing.map(k=>{
+  const [code,kind]=k.split('|')
+  return '<button type="button" data-s="'+escapeAttr(k)+'">Choose '+({L:'lecture',T:'tutorial',P:'lab'}[kind]||'section')+' for '+escapeAttr(code)+'</button>'
+ }).join('')+'</div>':''
+}
+function dropButton(x,style=""){
+ return '<button type="button" class="dropSection" style="'+style+'" data-drop="'+escapeAttr(x.k)+'" aria-label="Remove section '+escapeAttr(x.c+' '+x.n)+'" title="Remove this section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
+}
 function meetingList(picks=S.pick){
  const out=[];
  for(const [k,n] of Object.entries(picks)){
@@ -115,18 +255,67 @@ function meetingList(picks=S.pick){
 }
 const hour=x=>((x+6)%12+1)+(x<5?' AM':' PM'),periods=x=>'H'+x.a+(x.b>x.a?'–H'+x.b:'');
 function agenda(){
- const classes=meetingList(),noTime=S.sel.filter(c=>!classes.some(x=>x.c===c));
- const view=layout||('grid');
- $('weekView').dataset.view=view;$('main').dataset.view=view;
- for(const b of $('layouts').children)b.setAttribute('aria-pressed',b.dataset.layout===view);
- $('weekCount').textContent=S.sel.length;
- $('agenda').innerHTML=S.sel.length?full.map((day,i)=>{
-  const rows=classes.filter(x=>x.d===i);
-  return '<div class="day"><h3>'+day+'</h3>'+(rows.length?rows.map(x=>`<button class="meeting" data-s="${x.k}" style="--h:${hue(x.c)}"><span>${hour(x.a)}<small>${periods(x)}</small></span><span><strong>${x.c} · ${x.n}</strong><span>${displayTitle(x.c)}</span><small>Room ${x.room}${S.lock[x.k]?' · Pinned':''}${S.prof&&x.prof?'<br>'+x.prof:''}</small></span></button>`).join(''):'<span class="freeDay">No classes</span>')+'</div>'
- }).join('')+(noTime.length?'<p class="helper">No class time listed for '+noTime.join(', ')+'.</p>':''):'<button class="jump" data-pane="courses">Browse courses</button>'
-const a=$('agenda'),missing=Object.keys(S.lock).filter(k=>S.lock[k]==='__removed__'&&S.sel.includes(k.split('|')[0]));if(missing.length){const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:8px';for(const k of missing){const b=document.createElement('button');b.type='button';b.dataset.s=k;b.textContent='Choose '+k.split('|').join(' ')+' section';row.append(b)}a.prepend(row)}for(const tile of a.querySelectorAll('button.meeting')){const wrap=document.createElement('div'),b=document.createElement('button');wrap.style.position='relative';tile.before(wrap);wrap.append(tile);tile.style.paddingRight='40px';b.type='button';b.dataset.drop=tile.dataset.s;b.textContent='×';b.setAttribute('aria-label','Remove this section');b.style.cssText='position:absolute;right:4px;top:4px;z-index:2;width:26px;height:26px;border-radius:50%;background:#fff;color:#222;border:1px solid #555;line-height:1;font-size:18px;cursor:pointer';wrap.append(b)}
+ const view=preferredView(),compact=dayMode(),a=$('agenda')
+ $('weekView').dataset.view=view;$('main').dataset.view=view
+ for(const b of $('layouts').querySelectorAll('[data-layout]'))b.setAttribute('aria-pressed',b.dataset.layout===view)
+ $('weekCount').textContent=S.sel.length
+ const zoom=$('expandGrid')
+ if(zoom){
+  zoom.setAttribute('aria-label',expandedWeek?'Exit full screen':'Full screen grid')
+  zoom.title=zoom.getAttribute('aria-label')
+  zoom.setAttribute('aria-pressed',expandedWeek)
+ }
+ if(view!=='agenda')return
+ if(!S.sel.length){
+  a.innerHTML='<div class="emptyWeek"><h3>Build your week</h3><p>Load your core courses or pick a course to get started.</p><button class="jump on" data-pane="courses">Browse courses</button></div>'
+  return
+ }
+ const classes=meetingList(), noTime=S.sel.filter(c=>!classes.some(x=>x.c===c))
+ const tabs=compact?'<div class="dayTabs" role="group" aria-label="Weekday">'+full.map((day,i)=>
+   '<button data-day="'+i+'" aria-pressed="'+(i===dayIndex)+'" aria-label="'+day+'">'+day.slice(0,3)+'</button>').join('')+'</div>':''
+ const body=full.map((day,i)=>{
+  if(compact&&i!==dayIndex)return ''
+  const rows=classes.filter(x=>x.d===i)
+  const items=rows.map((x,n)=>{
+   const prev=rows[n-1],gap=prev?x.a-prev.b-1:0
+   const rest=compact&&gap>0?'<div class="break">'+hour(prev.b+1)+' – '+hour(x.a)+' · '+gap+' hour'+(gap===1?'':'s')+' free</div>':''
+   const pinned=S.lock[x.k]?' · Pinned':''
+   const staff=S.prof&&x.prof?'<small>'+escapeAttr(x.prof)+'</small>':''
+   return rest+'<div class="meetingWrap"><button class="meeting" data-s="'+escapeAttr(x.k)+'" style="--h:'+hue(x.c)+'">'+
+     '<span class="clock">'+hour(x.a)+'<small>'+(compact?hour(x.b+1):periods(x))+'</small></span>'+
+     '<span><strong>'+escapeAttr(displayTitle(x.c))+'</strong><span>'+x.c+' · '+x.n+'</span><small>Room '+escapeAttr(x.room)+pinned+'</small>'+staff+'</span></button>'+dropButton(x)+'</div>'
+  }).join('')
+  return '<div class="day"><h3>'+day+(compact?'<span>'+rows.length+(rows.length===1?' class':' classes')+'</span>':'')+'</h3>'+
+   (items||'<span class="freeDay">No classes</span>')+'</div>'
+ }).join('')
+ a.innerHTML=tabs+missingControls()+'<div class="dayContent" aria-live="polite">'+body+'</div>'+
+   (noTime.length?'<p class="helper">No class time listed for '+noTime.join(', ')+'.</p>':'')
 }
-phone.addEventListener('change',()=>{layout='';agenda()});
+function pickDay(index){
+ if(index<0||index>=full.length||index===dayIndex)return
+ const wasFocused=document.activeElement?.hasAttribute('data-day')
+ dayIndex=index;agenda()
+ if(wasFocused)$('agenda').querySelector('[data-day="'+index+'"]')?.focus({preventScroll:true})
+}
+let swipe=null
+$('main').addEventListener('touchstart',e=>{
+ swipe=dayMode()&&e.target.closest('#agenda')&&e.touches.length===1?e.touches[0]:null
+},{passive:true})
+$('main').addEventListener('touchcancel',()=>{swipe=null},{passive:true})
+$('main').addEventListener('touchend',e=>{
+ if(!swipe)return
+ const end=e.changedTouches[0], dx=end.clientX-swipe.clientX,dy=end.clientY-swipe.clientY
+ swipe=null
+ if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.6)pickDay(dayIndex+(dx<0?1:-1))
+},{passive:true})
+function adaptLayout(){
+ layout=''
+ if($('weekView'))agenda()
+ queueWeekSize()
+}
+phone.addEventListener('change',adaptLayout)
+landscape.addEventListener('change',adaptLayout)
+
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function examRows(codes,type){
  return codes.map(c=>{
@@ -377,6 +566,8 @@ async function download(){
   const links=[],pngs=[]
   for(const [type,label] of files){
    $('progress').textContent=label+' · '+(links.length+1)+' of 3'
+   await new Promise(resolve=>setTimeout(resolve,0))
+   if(!dlg.open||dlg.className!=='exports')return
    const blob=await renderPNG(type)
    if(!dlg.open||dlg.className!=='exports')return
    const url=URL.createObjectURL(blob);imageURLs.push(url)
@@ -418,11 +609,12 @@ function displayTitle(c){
  return C[c].t.split(' ').map(w=>/^(AI|CAD|CAM|CS|DNA|EE|EEE|IC|II|III|IV|IT|V|VI|VII|VLSI|DSP|RF|IP|ML|IOT|CNC|CMOS|MEMS|SQL|NMR)$/.test(w)?w:
  w.toLowerCase().replace(/(^|[-/(])[a-z]/g,v=>v.toUpperCase())).join(' ')
 }
-function grid(ghost){
+function grid(){
  const meetings=meetingList(),rows=weekHours(meetings),g=$('g')
  g.classList.toggle('withStaff',!!S.prof)
  g.style.setProperty('--rows',rows.length)
  // Reserve extra space for occupied hours without changing the grid on hover.
+ g.style.setProperty('--landscapeHours',rows.map(h=>meetings.some(x=>x.a<=h&&x.b>=h)?'86px':'44px').join(' '))
  const tracks=rows.map(h=>meetings.length&&!meetings.some(x=>x.a<=h&&x.b>=h)
   ?'minmax(min(19px,7%),.41fr)':'minmax(0,1fr)')
  g.style.setProperty('--hours',tracks.join(' '))
@@ -444,12 +636,15 @@ function grid(ghost){
    </span>
   </button>`
  }
- for(const x of meetings)html+=tile(x)
- if(ghost){
-  const p=solve([...S.sel,ghost])
-  if(p)for(const x of meetingList(p))if(x.c===ghost)html+=tile(x,true)
+ for(const x of meetings)html+=tile(x)+dropButton(x,'grid-column:'+(x.d+2)+';grid-row:'+(rows.indexOf(x.a)+2))
+ g.innerHTML=html
+ // The grid remains interactive. Only preview tiles change on desktop hover.
+ g.preview=code=>{
+  for(const hint of g.querySelectorAll('.ghost'))hint.remove()
+  if(!code||S.sel.includes(code)||fitCache?.whyMap[code])return
+  const p=solve([...S.sel,code])
+  if(p)g.insertAdjacentHTML('beforeend',meetingList(p).filter(x=>x.c===code).map(x=>tile(x,true)).join(''))
  }
- g.innerHTML=html;g.parentElement.querySelector('.missingSections')?.remove();const missing=Object.keys(S.lock).filter(k=>S.lock[k]==='__removed__'&&S.sel.includes(k.split('|')[0]));if(missing.length){const row=document.createElement('div');row.className='missingSections';row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;padding:8px';for(const k of missing){const b=document.createElement('button');b.type='button';b.dataset.s=k;b.textContent='Choose '+({L:'lecture',T:'tutorial',P:'lab'}[k.split('|')[1]]||'section')+' for '+k.split('|')[0];row.append(b)}g.before(row)}for(const tile of g.querySelectorAll('button.b:not(.ghost)')){const b=document.createElement('button');b.type='button';b.dataset.drop=tile.dataset.s;b.textContent='×';b.setAttribute('aria-label','Remove section: '+tile.getAttribute('aria-label'));b.title='Remove this section';b.style.cssText='grid-row:'+tile.style.gridRow+';grid-column:'+tile.style.gridColumn+';place-self:start end;position:relative;z-index:20;width:26px;height:26px;padding:0;margin:2px;border-radius:50%;background:#fff;color:#222;border:1px solid #555;line-height:1;font-size:18px;cursor:pointer';tile.style.paddingRight='30px';g.append(b)}
 }
 function escapeAttr(s){return s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
 function showRegistered(){
@@ -463,6 +658,8 @@ function showRegistered(){
  if(!dlg.open)dlg.showModal()
 }
 function main(){
+ const scroller=document.querySelector('.timetable'), top=scroller?.scrollTop||0,left=scroller?.scrollLeft||0
+ const dayTop=$('agenda')?.scrollTop||0
  const bad=[];S.sel.forEach((a,i)=>S.sel.slice(i+1).forEach(b=>{const e=exam(a,b);if(e.length)bad.push(e+' clash: '+a+' and '+b)}))
  const alerts=[...msg,...bad]
  const optDay=opt(['',...days],S.free).replace(/>(M|T|W|Th|F|S)</g,(_,d)=>'>'+full[days.indexOf(d)]+'<')
@@ -472,26 +669,47 @@ function main(){
  <button id="shareNow" title="Share timetable" aria-label="Share this timetable" aria-haspopup="dialog">${shareIcon}</button><button id="dl" class="on" ${S.sel.length?'':'disabled'}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download <span>3 PNGs</span></button></div></div>
  <div class="options">
  <div class="filters"><label>Free day <select id="free">${optDay}</select></label><label><input type="checkbox" id="early" ${S.early?'checked':''}>No 8 AM</label><label><input type="checkbox" id="prof" ${S.prof?'checked':''}>Professors</label></div>
- <div id="layouts" class="switches"><button data-layout="grid"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Grid</button><button data-layout="agenda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg>Day by day</button></div></div>
- <div id="weekView"><div class="w timetable"><div id="g"></div></div><div id="agenda"></div></div>
+ <div id="layouts" class="switches"><button data-layout="grid"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Grid</button><button data-layout="agenda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg>Day by day</button><button type="button" id="expandGrid" title="Full screen grid" aria-label="Full screen grid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button></div></div>
+ <div id="weekView"><div class="w timetable" tabindex="0" role="region" aria-label="Weekly grid">${missingControls()}<div id="g"></div></div><div id="agenda"></div></div>
  ${alerts.length?'<button id="alerts" class="why" aria-live="polite">'+(alerts.length>1?alerts.length+' updates · ':'')+alerts[0]+'</button>':''}`
  grid();agenda()
+ const next=$('g').parentElement
+ next.scrollLeft=left;next.scrollTop=top;$('agenda').scrollTop=dayTop
+ if(expandedWeek)for(const n of document.querySelectorAll('.weekhead,.options .filters'))n.inert=true
  if(alerts.length)$('alerts').onclick=()=>{const d=$('dlg');d.className='alerts';d.innerHTML='<div class="title"><h2>Timetable updates</h2><button data-x="1">Close</button></div>'+alerts.map(x=>'<p class="why">'+x+'</p>').join('');d.showModal()}
  if($('dlg').open&&$('dlg').className==='registry')showRegistered()
 }
 
 
 const opt=(a,v)=>a.map(x=>`<option value="${x}" ${x==v?'selected':''}>${x||'None'}</option>`).join('');
-function draw(){fitCache=null;save();const n=Object.keys(P);const na=(a,v)=>opt(a,v).replace('>None<','>None<');$('ms').innerHTML=na(['',...n],S.m);$('bs').innerHTML=na(['',...n.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b);$('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<');list();main();$('ttl').textContent=src}
-function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>${S.lock[k]==='__removed__'?'Section removed. Choose another section, or close to leave it removed.':'Choose a section to pin it to your week.'}</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${s.m.map(m=>m[0].join(' ')+' H'+m[1].join(',')+' '+m[2]).join('; ')} · ${s.i}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-drop="${k}">Remove this section</button><button data-drop-course="${c}">Remove this course</button><button data-x=1>Close</button>`;$('dlg').showModal()}
+function draw(){
+ save()
+ updateDegree()
+ if(!$('ms').options.length){
+  const names=Object.keys(P)
+  $('ms').innerHTML=opt(['',...names],S.m)
+  $('bs').innerHTML=opt(['',...names.filter(x=>/^B\.(E|Pharm)/.test(x))],S.b)
+  $('ys').innerHTML=opt(['2','3','4'],S.y).replace(/>(\d)</g,'>Year $1<')
+ }
+ $('ms').value=S.m;$('bs').value=S.b;$('ys').value=S.y
+ list();main();$('ttl').textContent=src
+}
+function sections(k){$('dlg').className='sectionDialog';const[c,t]=k.split('|');$('dlg').innerHTML=`<h3>${c} · ${displayTitle(c)}</h3><p class=mu>${S.lock[k]==='__removed__'?'Section removed. Choose another section, or close to leave it removed.':'Choose a section to pin it to your week.'}</p>`+types(c)[t].map(n=>{const ok=solve(S.sel,{...S.lock,[k]:n}),s=C[c].s[n];return`<button data-pin="${k}|${n}" ${ok?'':'disabled'} class="${S.pick[k]==n?'on':''}">${n} · ${escapeAttr(describeSection(s))} · ${escapeAttr(s.i||'Instructor to be announced')}${ok?'':' (clashes)'}</button>`}).join('')+`<button data-drop="${k}">Remove this section</button><button data-drop-course="${c}">Remove this course</button><button data-x=1>Close</button>`;$('dlg').showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+if(t.id==='loadMore')return list(true)
+if(t.id==='expandGrid')return toggleWeekFocus(!expandedWeek)
+if(d.day!==undefined)return pickDay(+d.day)
 if(t.id==='shareNow')return openShare();if(t.id==='selected')return showRegistered();if(t.id=='dl')return download();
 if(t.id==='ex')return showExams(!S.sel.length);
 if(d.scope)return showExams(d.scope==='all',examType);
 if(d.exam)return showExams(allExams,d.exam);
 if(d.pane){choosePane(d.pane);if(t.classList.contains('jump'))$('q').focus();return}
-if(d.layout){layout=d.layout;agenda();return}
-if(d.f){f=d.f;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];const c=d.drop.split('|')[0],groups=Object.values(types(c));if(groups.length===1&&groups[0].length===1){remove(c);if($('dlg').open)$('dlg').close();draw();return}S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
+if(d.layout){
+ layout=d.layout;agenda()
+ if(phone.matches&&layout==='grid')choosePane('week')
+ return
+}
+if(d.f){lastResults=null;f=d.f;listOffset=listLimit=0;list();firstCourse();return}if(d.dropCourse){snap();msg=[];remove(d.dropCourse);if($('dlg').open)$('dlg').close();draw();return}if(d.drop){snap();msg=[];const c=d.drop.split('|')[0],groups=Object.values(types(c));if(groups.length===1&&groups[0].length===1){remove(c);if($('dlg').open)$('dlg').close();draw();return}S.lock[d.drop]='__removed__';const p=solve(S.sel);if(p)S.pick=p;draw();sections(d.drop);return}if(d.s)return sections(d.s);if(d.x)return $('dlg').close();
 if(!['load','undo','clr'].includes(t.id)&&!d.add&&!d.del&&!d.pin)return;
 if(t.id=='undo'){const h=hist.pop();if(h)S=JSON.parse(h);msg=[]}
 else{snap();msg=[];
@@ -499,12 +717,14 @@ if(d.add){const reason=add(d.add);if(reason)msg.push(reason);else if(phone.match
 else if(d.pin){const[c,ty,n]=d.pin.split('|'),k=c+'|'+ty,l={...S.lock};if(n)l[k]=n;else delete l[k];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}$('dlg').close()}
 else if(t.id=='clr'){S.sel=[];S.pick={};S.lock={};S.units={}}
 else if(t.id=='load'){q='';f='All';$('q').value='';S.sel=[];S.pick={};S.lock={};for(const c of cores()){const r=add(c);if(r)msg.push(`${c} not added: ${r}`)}}}
+if(t.id==='load'){lastResults=null;foldedDegree=!!S.sel.length;listOffset=listLimit=dayIndex=0;layout=''}
+if(!S.sel.length){foldedDegree=false;lastResults=null}
 draw();if(t.id==='load'&&phone.matches&&S.sel.length)choosePane('week')});
 document.addEventListener('change',e=>{if(e.target.id=='pdf'||e.target.closest('#sendPlan'))return;const t=e.target,key={bs:'b',ms:'m',ys:'y'}[t.id];if(t.id=='q')return;snap();msg=[];
-if(t.id=='prof')S.prof=t.checked;else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)note('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
-document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value.toLowerCase().trim();list();firstCourse()}});
-document.addEventListener('mouseover',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid(S.sel.includes(c.dataset.c)?null:c.dataset.c)});
-document.addEventListener('mouseout',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))grid()});
+if(t.id=='prof'){S.prof=t.checked;save();main();$('prof').focus({preventScroll:true});return}else if(t.dataset.l){const l={...S.lock};if(t.value)l[t.dataset.l]=t.value;else delete l[t.dataset.l];const p=solve(S.sel,l);if(p){S.lock=l;S.pick=p}}else if(key)S[key]=t.value;else if(t.id=='free'||t.id=='early'){const old=S[t.id];S[t.id]=t.id=='free'?t.value:t.checked;const p=solve(S.sel);if(p)S.pick=p;else{S[t.id]=old;msg.push('That filter cannot be applied to your selected courses.')}}else if(t.dataset.u){const n=+t.value,c=t.dataset.u;if(n<0||!Number.isInteger(n)||total(S.sel)-U(c)+n>25)note('Enter whole units within the 25 unit limit.');else S.units[c]=n}draw()});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value.toLowerCase().trim();listOffset=listLimit=0;list();firstCourse()}});
+document.addEventListener('mouseover',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))$('g').preview(c.dataset.c)});
+document.addEventListener('mouseout',e=>{if(phone.matches||!matchMedia('(hover:hover)').matches||$('weekView')?.dataset.view!=='grid')return;const c=e.target.closest('.card');if(c&&!c.contains(e.relatedTarget))$('g').preview(null)});
 
 // Each browser keeps its own plan. Only the course catalogue is shared.
 function reconcile(next,label,updated=false){
@@ -628,7 +848,7 @@ async function startPlanner(){
   const next=restorePlan(data,catalogue)
   if(!data.catalogue){C=D.C;src='Draft · 405 courses';version=''}
   S=next;shared=true;openingShare=false;hist=[];msg=[]
-  f='Selected';layout=Math.min(screen.width,screen.height)<=600?'grid':((data.flags&4)?'agenda':'grid')
+  f='Selected';foldedDegree=true;layout=(data.flags&4)?'agenda':'grid'
   setTheme(!!(data.flags&8))
   showSharedBar()
   choosePane('week',false);draw()
@@ -772,7 +992,7 @@ function resizeWeek(){
 }
 function queueWeekSize(){if(!frame)frame=requestAnimationFrame(resizeWeek)}
 function firstCourse(){
- if(phone.matches)return
+ if(phone.matches&&document.activeElement===$('q')&&planner.getBoundingClientRect().top>=0)return
  const gap=parseFloat(getComputedStyle(document.body).paddingTop)
  window.scrollTo(0,window.scrollY+planner.getBoundingClientRect().top-gap)
  resizeWeek()
