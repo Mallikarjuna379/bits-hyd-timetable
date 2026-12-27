@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#321832">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Wso9gdV5y2qMy5PggRNP4sKcw1DBqUS+HzT2SOjBlCQ='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://slotwise-bits-hyd.goatcounter.com/api/v0/stats/total https://slotwise-bits-hyd.goatcounter.com/counter/TOTAL.json https://api.github.com/user https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents/timetable.pdf; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VyA1PLUiRKJ+CWHPYA0Gj/YeFvW8x7B33IU4rkf1cQE='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://slotwise-bits-hyd.goatcounter.com/api/v0/stats/total https://slotwise-bits-hyd.goatcounter.com/counter/TOTAL.json https://api.github.com/user https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents/timetable.pdf; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Admin · BITS Hyderabad Timetable Maker</title>
 <link rel="icon" href="mark.svg?v=10">
 <link rel="stylesheet" href="style.css?v=10">
@@ -127,9 +127,10 @@ function startVisits({by, editor, allowed, seal, unseal}) {
     state.toggleAttribute('data-live',live);
   }
   function settings() {
+    options.open = !key;
     by('visitSetup').hidden = !!key;
     by('visitForget').hidden = !key;
-    by('visitSummary').textContent = key ? 'Live update settings' : 'Set up live updates';
+    by('visitSummary').textContent = key ? 'Live update settings' : 'Enable 5-second updates with GoatCounter';
   }
   function pause() {
     generation++;
@@ -180,12 +181,14 @@ function startVisits({by, editor, allowed, seal, unseal}) {
         options.open = false;
       }
       number.textContent = total.toLocaleString('en-IN');
-      label(key ? 'Live · every 15s' : 'Delayed · up to 4h', !!key);
+      label(key ? 'Live · every 5s' : 'Cached · up to 4h', !!key);
+      state.title = key ? 'Last checked at ' + new Date().toLocaleTimeString() : 'Connect a read-only GoatCounter key below for live totals.';
     } catch (error) {
       if (generation !== current || !visible()) return;
       const denied = ['401','403'].includes(error.message);
       if (candidate) note.textContent = denied ? 'Check the key and its Read statistics permission.' : 'Cannot reach GoatCounter. Please try again.';
       else if (denied && key) {
+        options.open = true;
         label('Reconnect analytics');
         note.textContent = 'Disconnect this key and reconnect with a valid read-only key.';
       } else {
@@ -197,7 +200,7 @@ function startVisits({by, editor, allowed, seal, unseal}) {
       if (generation === current) {
         request = undefined;
         connect.disabled = false;
-        if (visible()) timer = setTimeout(()=>refresh(),retry ? 30000 : key ? 15000 : 900000);
+        if (visible()) timer = setTimeout(()=>refresh(),retry ? 30000 : key ? 5000 : 900000);
       }
     }
   }
@@ -212,6 +215,7 @@ function startVisits({by, editor, allowed, seal, unseal}) {
     } catch { note.textContent = 'Reconnect to enable live updates on this browser.'; }
     if (current !== generation || !visible()) return;
     key = token;
+    label(key ? 'Checking live count…' : 'Checking count…');
     settings();
     await refresh();
   }
