@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#321832">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-VyA1PLUiRKJ+CWHPYA0Gj/YeFvW8x7B33IU4rkf1cQE='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://slotwise-bits-hyd.goatcounter.com/api/v0/stats/total https://slotwise-bits-hyd.goatcounter.com/counter/TOTAL.json https://api.github.com/user https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents/timetable.pdf; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-8lojzR3fbb9to9XoCdIZWDvRuVoX2N4sNttXZSaKVmo='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://slotwise-bits-hyd.goatcounter.com/api/v0/stats/total https://slotwise-bits-hyd.goatcounter.com/counter/TOTAL.json https://api.github.com/user https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents/timetable.pdf; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Admin · BITS Hyderabad Timetable Maker</title>
 <link rel="icon" href="mark.svg?v=10">
 <link rel="stylesheet" href="style.css?v=10">
@@ -62,6 +62,7 @@ body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:1
 #editor #visitSetup label{display:block;margin-top:10px}
 #editor #visitKey{display:block;width:100%;font-size:16px;margin:4px 0}
 #editor #visitForget,#editor #visitConnect{font-size:14px;min-height:40px;margin-top:8px}
+#editor #visitChecked{display:block;font-weight:500;color:var(--mu);font-variant-numeric:tabular-nums}
 #editor #visitNote:empty{display:none}
 #editor #visitNote{color:var(--bad)}
 #editor .publishTitle{font-size:19px;margin:0}
@@ -117,20 +118,40 @@ function startVisits({by, editor, allowed, seal, unseal}) {
   const storage = 'bits-hyd-timetable:goatcounter:v1';
   const number = by('visitNumber'), state = by('visitState'), input = by('visitKey');
   const options = by('visitOptions'), connect = by('visitConnect'), note = by('visitNote');
+  const setup = by('visitSetup');
+  const guide = document.createElement('p');
+  const link = document.createElement('a');
+  link.href = origin + '/user/api';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'Open GoatCounter API tokens ↗';
+  guide.append(link, '. Find “Timetable admin - Chrome read only”, click “show” under Token and copy the full value. Paste it below once per browser. Your admin code and GitHub token are separate.');
+  const oldHelp = setup.querySelector('a')?.closest('p');
+  if (oldHelp && oldHelp !== setup && setup.contains(oldHelp) && !oldHelp.contains(input)) oldHelp.replaceWith(guide);
+  else setup.prepend(guide);
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.autocapitalize = 'none';
+  input.placeholder = 'Paste the full GoatCounter token';
+  const checked = document.createElement('span');
+  checked.id = 'visitChecked';
+  state.after(checked);
   // Tracking began in December 2026. The API's default window is only a week.
   const totalURL = origin + '/api/v0/stats/total?start=2026-12-01T00:00:00Z';
   const cachedURL = origin + '/counter/TOTAL.json?start=2026-12-01';
-  let key = '', timer, request, generation = 0;
+  let key = '', temporary = '', timer, request, generation = 0;
   const visible = () => allowed() && editor.open && !document.hidden;
   function label(text,live=false) {
     state.textContent = text;
+    state.title = text;
+    if (!live) checked.textContent = '';
     state.toggleAttribute('data-live',live);
   }
   function settings() {
     options.open = !key;
     by('visitSetup').hidden = !!key;
     by('visitForget').hidden = !key;
-    by('visitSummary').textContent = key ? 'Live update settings' : 'Enable 5-second updates with GoatCounter';
+    by('visitSummary').textContent = key ? 'Live update settings' : 'Connect this browser for 5-second updates';
   }
   function pause() {
     generation++;
@@ -171,26 +192,43 @@ function startVisits({by, editor, allowed, seal, unseal}) {
       const total = await visits(candidate || key, controller.signal);
       if (generation !== current || !visible()) return;
       if (candidate) {
-        const encrypted = await seal(candidate,storage);
+        let saved = false;
+        try {
+          const encrypted = await seal(candidate, storage);
+          if (generation !== current || !visible()) return;
+          localStorage.setItem(storage, encrypted);
+          saved = true;
+        } catch {}
         if (generation !== current || !visible()) return;
-        try { localStorage.setItem(storage, encrypted); }
-        catch { note.textContent = 'This browser blocked saving. Allow site storage and try again.'; return; }
+        temporary = saved ? '' : candidate;
         key = candidate;
         settings();
         note.textContent = '';
-        options.open = false;
       }
       number.textContent = total.toLocaleString('en-IN');
       label(key ? 'Live · every 5s' : 'Cached · up to 4h', !!key);
-      state.title = key ? 'Last checked at ' + new Date().toLocaleTimeString() : 'Connect a read-only GoatCounter key below for live totals.';
+      if (key) {
+        note.textContent = '';
+        checked.textContent = (temporary ? 'Tab only · ' : '') + 'Checked ' + new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+        state.title = checked.textContent;
+      }
     } catch (error) {
       if (generation !== current || !visible()) return;
       const denied = ['401','403'].includes(error.message);
-      if (candidate) note.textContent = denied ? 'Check the key and its Read statistics permission.' : 'Cannot reach GoatCounter. Please try again.';
-      else if (denied && key) {
+      if (denied && (candidate || key)) {
+        if (!candidate) {
+          key = temporary = '';
+          settings();
+          number.textContent = '–';
+          label('Reconnect analytics');
+          retry = true;
+        }
         options.open = true;
-        label('Reconnect analytics');
-        note.textContent = 'Disconnect this key and reconnect with a valid read-only key.';
+        note.textContent = error.message === '401'
+          ? 'GoatCounter did not recognise this token (401). Click “show” and copy only the full Token value, including any punctuation.'
+          : 'Access denied (403). Use a token with Read statistics for slotwise-bits-hyd.goatcounter.com.';
+      } else if (candidate) {
+        note.textContent = error.message === '429' ? 'Too many requests. Wait a minute and try again.' : 'Could not reach GoatCounter. Check your connection and try again.';
       } else {
         retry = true;
         label('Offline · retrying');
@@ -208,9 +246,9 @@ function startVisits({by, editor, allowed, seal, unseal}) {
     pause();
     if (!visible()) return;
     const current = generation;
-    let token = '';
+    let token = temporary;
     try {
-      const saved = localStorage.getItem(storage);
+      const saved = !token && localStorage.getItem(storage);
       if (saved) token = await unseal(saved,storage);
     } catch { note.textContent = 'Reconnect to enable live updates on this browser.'; }
     if (current !== generation || !visible()) return;
@@ -220,10 +258,15 @@ function startVisits({by, editor, allowed, seal, unseal}) {
     await refresh();
   }
   connect.onclick = () => {
-    const candidate = input.value.trim();
+    const candidate = input.value.trim().replace(/[\u200B-\u200D\uFEFF]/g,'')
+      .replace(/^(?:Authorization:\s*)?Bearer\s+/i, '').replace(/^(["'\x60])(.+)\1$/, '$2').trim();
     input.value = '';
-    if (!candidate || /\s|^gh[pousr]_|^github_pat_/i.test(candidate)) {
-      note.textContent = 'Enter only your GoatCounter read-only key.';
+    if (/^(gh[pousr]_|github_pat_)/i.test(candidate) || /^[A-Za-z0-9_-]{43}$/.test(candidate)) {
+      note.textContent = 'This looks like a GitHub token or admin code. Use the Token column in GoatCounter.';
+      return;
+    }
+    if (candidate.length < 24 || candidate.length > 256 || /[^\x21-\x7E]|^https?:|\.{3}|\*{4}/i.test(candidate)) {
+      note.textContent = 'Copy the full token after clicking “show”. The name, masked dots and partial values will not work.';
       return;
     }
     pause();
@@ -232,7 +275,8 @@ function startVisits({by, editor, allowed, seal, unseal}) {
   input.onkeydown = e => { if (e.key==='Enter') {e.preventDefault();connect.click();} };
   options.addEventListener('change',e=>e.stopPropagation());
   by('visitForget').onclick = () => {
-    try { localStorage.removeItem(storage); } catch { note.textContent = 'Browser storage is unavailable.'; return; }
+    try { localStorage.removeItem(storage); } catch { if (!temporary) { note.textContent = 'Browser storage is unavailable.'; return; } }
+    temporary = '';
     note.textContent = '';
     key = '';
     number.textContent = '–';
@@ -243,8 +287,15 @@ function startVisits({by, editor, allowed, seal, unseal}) {
   editor.addEventListener('close',stop);
   by('admin').addEventListener('click',()=>queueMicrotask(resume));
   document.addEventListener('visibilitychange',()=>document.hidden ? stop() : resume());
-  by('lockNow').addEventListener('click',stop);
-  window.addEventListener('pagehide',stop);
+  const clearSession = () => { temporary = ''; stop(); };
+  by('lockNow').addEventListener('click',clearSession);
+  window.addEventListener('pagehide',clearSession);
+  window.addEventListener('storage', e => {
+    if (e.key !== storage && e.key !== null) return;
+    temporary = '';
+    note.textContent = '';
+    if (visible()) resume();
+  });
   resume();
 }
 
