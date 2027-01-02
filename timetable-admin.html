@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#321832">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-8lojzR3fbb9to9XoCdIZWDvRuVoX2N4sNttXZSaKVmo='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://slotwise-bits-hyd.goatcounter.com/api/v0/stats/total https://slotwise-bits-hyd.goatcounter.com/counter/TOTAL.json https://api.github.com/user https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents/timetable.pdf; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kW+pBEwZ2Xl+cZIpxPrxAYnlpFTjPVxx++p4I1X7oHo='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://slotwise-bits-hyd.goatcounter.com/api/v0/stats/total https://slotwise-bits-hyd.goatcounter.com/counter/TOTAL.json https://api.github.com/user https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents https://api.github.com/repos/Mallikarjuna379/bits-hyd-timetable/contents/timetable.pdf; worker-src 'self' blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Admin · BITS Hyderabad Timetable Maker</title>
 <link rel="icon" href="mark.svg?v=10">
 <link rel="stylesheet" href="style.css?v=10">
@@ -42,7 +42,20 @@ body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:1
 #editor small{display:block;font-size:13px;line-height:1.45;margin:9px 0;color:var(--mu)}
 #editor #forget{width:auto;border:none;background:none;padding:0;font-size:14px;color:var(--ac);margin-bottom:13px;text-decoration:underline}
 #editor :is(#up,#previewOnly,#connect,#publishNow,#stopPublish){min-height:44px;margin-top:8px}
-#editor #up:disabled{display:none}
+#editor #uploadPanel{margin:16px 0 20px;padding:16px;border:1px solid var(--edge);border-radius:16px;background:var(--paper)}
+#editor #uploadPanel .publishTitle{font-size:19px;margin:0 0 6px}
+#editor #uploadPanel #intro{margin:0 0 6px;color:var(--mu);font-size:14px}
+#editor #uploadPanel #up{width:100%;min-height:50px;white-space:normal;font-size:16px;font-weight:720}
+#editor #uploadPanel #up svg{width:21px;height:21px}
+#editor #uploadPanel #previewOnly{margin:2px 0 0;min-height:40px;background:none;border:none;color:var(--ac);font-size:14px}
+#editor #uploadPanel #check:empty{display:none}
+#editor #uploadPanel #check:not(:empty){display:block;margin:6px 0 8px;padding:12px;line-height:1.45;font-size:14px;color:var(--fg)}
+#editor #uploadPanel #check[data-error]{color:var(--bad)}
+#editor #uploadPanel #connection{margin:6px 0 0;padding:10px 12px}
+#editor #uploadPanel #linkState{margin:6px 0 0}
+#editor #uploadPanel #forget{margin:4px 0 0}
+#editor #uploadPanel #stopPublish{border-color:var(--bad);color:var(--bad)}
+@media(max-width:480px){#editor #uploadPanel{padding:12px}#editor #uploadPanel #up{padding:10px 6px;font-size:15px}}
 #editor #copyPDF{margin-bottom:10px}
 #check{white-space:pre-line}
 #editor .leave{margin-top:14px}
@@ -71,7 +84,7 @@ body.locked{display:grid;grid-template-rows:auto;place-items:center;min-height:1
 <main id="gate">
   <div class="campusName"><img src="mark.svg?v=10" alt=""><div>BITS Hyderabad<span>Timetable Maker</span></div></div>
   <h1>Admin access</h1>
-  <p>Unlock with your private code to view total visits or publish a timetable PDF.</p>
+  <p>Unlock with your private code to upload a new timetable PDF or check visits.</p>
   <form id="unlock" autocomplete="off">
     <label for="access">Admin code</label>
     <input id="access" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Paste your code" aria-describedby="problem">
@@ -308,6 +321,30 @@ async function startPublisher(vault) {
   const storeKey = 'bits-hyd-timetable:publisher:v1';
   const enc = new TextEncoder();
   const output = by('check'), picker = by('pdf'), editor = by('editor');
+  // The encrypted template also supplies the GitHub and preview controls.
+  // Keep the upload action above analytics, even before GitHub setup.
+  const upload = by('up'), connection = by('connection'), connectButton = by('connect');
+  const box = document.createElement('section');
+  box.id = 'uploadPanel';
+  box.setAttribute('aria-label','Publish timetable');
+  const heading = editor.querySelector('.publishTitle') || document.createElement('h3');
+  const intro = by('intro') || document.createElement('p');
+  (editor.querySelector('.visits') || by('linkState')).before(box);
+  heading.className = 'publishTitle';
+  heading.textContent = 'Publish timetable';
+  intro.id = 'intro';
+  intro.textContent = 'Choose the full Semester II PDF (up to 25 MB). After validation, it publishes automatically in 8 seconds. The whole PDF becomes public, including in GitHub history.';
+  upload.type = 'button';
+  upload.hidden = false;
+  upload.classList.add('on');
+  upload.setAttribute('aria-describedby','intro');
+  upload.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>Upload new timetable PDF';
+  picker.accept = '.pdf,application/pdf';
+  output.hidden = false;
+  output.textContent = '';
+  output.setAttribute('role','status');
+  box.append(heading, intro, upload, by('previewOnly'), output, by('publish'), by('linkState'), connection, by('connected'));
+  editor.scrollTop = 0;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const report = (el, msg, error = false) => { el.textContent = msg; el.toggleAttribute('data-error', error); };
   const status = (msg, error) => report(output,msg,error);
@@ -332,13 +369,14 @@ async function startPublisher(vault) {
   const allowed = () => location.origin === 'https://mallikarjuna379.github.io' &&
     location.pathname === '/bits-hyd-timetable/timetable-admin.html' && !stopped && editor.isConnected;
   const sync = () => {
-    by('up').disabled = busy || !token;
+    upload.disabled = busy;
     by('previewOnly').disabled = busy;
-    by('connect').disabled = busy;
+    connectButton.disabled = busy;
+    connectButton.textContent = pending?.auto ? 'Connect GitHub and publish this PDF' : 'Connect GitHub';
     by('keyInput').disabled = busy;
     by('remember').disabled = busy;
     by('forget').disabled = busy;
-    by('connection').hidden = !!token;
+    connection.hidden = !!token;
     by('connected').hidden = !token;
     by('publish').hidden = !pending;
     by('publishNow').hidden = !pending || !token || (busy && !timer);
@@ -411,12 +449,13 @@ async function startPublisher(vault) {
       } else if (!restored) { try { localStorage.removeItem(storeKey); } catch {} }
       link('GitHub connected · ' + note);
       by('connection').open = false;
+      if (pending?.auto && !restored) startUpload();
     } catch(e) {
       const message = e.safe ? e.message : 'Could not reach GitHub. Check your connection and try again.';
       if (e.auth) disconnect(message,true);
       else { link(message,true); by('connection').open=true; }
     } finally {
-      busy = false;
+      if (!timer) busy = false;
       sync();
     }
   }
@@ -505,9 +544,24 @@ async function startPublisher(vault) {
       else update();
     },1000);
     sync();
+    by('stopPublish').scrollIntoView({block:'nearest'});
+  }
+  function startUpload() {
+    if (!token) {
+      connection.open = true;
+      status(pending.summary+'\nPDF checked. Connect GitHub below to start the 8-second countdown.');
+      output.scrollIntoView({block:'nearest'});
+      return;
+    }
+    pending.auto = false;
+    if (!editor.open || document.hidden) {
+      status(pending.summary+'\nAutomatic upload paused. Review the preview and publish when ready.');
+      return;
+    }
+    countdown(pending.summary);
   }
   function choose(final) {
-    if (busy || (final && !token)) return;
+    if (busy || !allowed()) return;
     finalChoice=final;
     picker.value='';
     picker.click();
@@ -533,14 +587,14 @@ async function startPublisher(vault) {
       const codes=Object.keys(catalogue), original=Object.keys(publishedCatalogue);
       const added=codes.filter(c=>!publishedCatalogue[c]).length, removed=original.filter(c=>!catalogue[c]).length;
       const changes=codes.filter(c=>publishedCatalogue[c]&&JSON.stringify(publishedCatalogue[c])!==JSON.stringify(catalogue[c])).length;
-      const summary=codes.length+' courses · '+added+' added · '+removed+' removed · '+changes+' revised';
+      const summary=file.name+'\n'+codes.length+' courses · '+added+' added · '+removed+' removed · '+changes+' revised';
       const count=(obj,test)=>Object.values(obj).filter(test).length;
       const incomplete=removed>original.length*.2 || [c=>c.mid,c=>c.end,c=>Object.values(c.s).some(s=>s.m.length)].some(test=>count(catalogue,test)<count(publishedCatalogue,test)*.75);
       draft=true;
       selectedPDF=file;
       reconcile(catalogue,'Local preview · '+codes.length+' courses · Unpublished');
-      pending={data,sha,catalogue};
-      if (auto && token && !incomplete && editor.open && !document.hidden) return countdown(summary);
+      pending={data,sha,catalogue,summary,auto:auto && !incomplete};
+      if (pending.auto) return startUpload();
       status(summary+(incomplete?'\nMany courses, class times or exams appear to be missing. Auto-publish paused. Check the preview before publishing.':'\nPreview only. Close this window to review the timetable.'),incomplete);
     } catch(e) {
       status((e.safe?e.message:'Could not read a full BITS timetable. Use a PDF with selectable text in the current format.')+' Nothing was uploaded.',true);
@@ -558,7 +612,15 @@ async function startPublisher(vault) {
   by('previewOnly').onclick=()=>choose(false);
   by('publishNow').onclick=publish;
   by('stopPublish').onclick=cancel;
-  editor.addEventListener('close',()=>{cancel();by('keyInput').value='';});
+  editor.addEventListener('close',()=>{
+    cancel();
+    if (pending?.auto) {
+      pending.auto=false;
+      status(pending.summary+'\nPreview only. Connect GitHub to publish manually.');
+      sync();
+    }
+    by('keyInput').value='';
+  });
   document.addEventListener('visibilitychange',()=>{if(document.hidden) cancel();});
   const dispose=()=>{stopped=true;token='';vault=null;pending=null;++watch;stopTimer();};
   window.addEventListener('pagehide',dispose);
@@ -571,8 +633,8 @@ async function startPublisher(vault) {
     try {await connect(await unseal(stored),false,true);}
     catch {disconnect('Reconnect GitHub to publish on this device.',true);}
   } else {
-    link('One-time setup · Connect GitHub to publish');
-    by('connection').open=true;
+    link('Connect GitHub once to enable automatic publishing.');
+    connection.open=false;
   }
 }
 
